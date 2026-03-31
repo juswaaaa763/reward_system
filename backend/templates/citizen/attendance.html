@@ -1,0 +1,262 @@
+{% extends 'base_citizen.html' %}
+{% block title %}My Attendance - Citizen{% endblock %}
+
+{% block content %}
+<div class="p-4 bg-light min-vh-100">
+    <!-- Enhanced Header -->
+    <div class="mb-5" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%); border-radius: 1.5rem; padding: 3rem 2rem; color: white; position: relative; overflow: hidden;">
+        <div style="position: absolute; top: -50px; right: -50px; width: 200px; height: 200px; background: rgba(255,255,255,0.1); border-radius: 50%; filter: blur(40px);"></div>
+        <div class="d-flex justify-content-between align-items-center position-relative z-1">
+            <div>
+                <h1 class="mb-2 fw-bold" style="font-size: 2.5rem;">📋 My Attendance History</h1>
+                <p class="mb-0 fs-6" style="opacity: 0.95;">Track your event participation and earned points</p>
+            </div>
+            <div style="text-align: center;">
+                <div style="font-size: 3rem; margin-bottom: 0.5rem;">✅</div>
+                <span class="badge" style="background: rgba(255,255,255,0.3); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.5); padding: 0.5rem 1rem; border-radius: 2rem; font-size: 0.9rem;">Active Member</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Enhanced Stats Cards -->
+    <div class="row g-4 mb-5">
+        <div class="col-lg-3">
+            <div class="card h-100 border-0 shadow-lg" style="border-radius: 1.5rem; background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: white; overflow: hidden; position: relative;">
+                <div style="position: absolute; top: -30px; right: -30px; width: 120px; height: 120px; background: rgba(255,255,255,0.1); border-radius: 50%; filter: blur(30px);"></div>
+                <div class="card-body p-4 position-relative z-1">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <h6 class="mb-2" style="opacity: 0.95; font-weight: 500; letter-spacing: 0.5px;">📅 TOTAL EVENTS</h6>
+                            <h2 class="mb-0 fw-bold display-4" id="totalEvents">0</h2>
+                        </div>
+                        <div style="font-size: 2rem; opacity: 0.7;">📆</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3">
+            <div class="card h-100 border-0 shadow-lg" style="border-radius: 1.5rem; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; overflow: hidden; position: relative;">
+                <div style="position: absolute; top: -30px; right: -30px; width: 120px; height: 120px; background: rgba(255,255,255,0.1); border-radius: 50%; filter: blur(30px);"></div>
+                <div class="card-body p-4 position-relative z-1">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <h6 class="mb-2" style="opacity: 0.95; font-weight: 500; letter-spacing: 0.5px;">✅ VERIFIED</h6>
+                            <h2 class="mb-0 fw-bold display-4" id="verifiedCount">0</h2>
+                        </div>
+                        <div style="font-size: 2rem; opacity: 0.7;">✓</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3">
+            <div class="card h-100 border-0 shadow-lg" style="border-radius: 1.5rem; background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; overflow: hidden; position: relative;">
+                <div style="position: absolute; top: -30px; right: -30px; width: 120px; height: 120px; background: rgba(255,255,255,0.1); border-radius: 50%; filter: blur(30px);"></div>
+                <div class="card-body p-4 position-relative z-1">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <h6 class="mb-2" style="opacity: 0.95; font-weight: 500; letter-spacing: 0.5px;">⏳ PENDING</h6>
+                            <h2 class="mb-0 fw-bold display-4" id="pendingCount">0</h2>
+                        </div>
+                        <div style="font-size: 2rem; opacity: 0.7;">⌛</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3">
+            <div class="card h-100 border-0 shadow-lg" style="border-radius: 1.5rem; background: linear-gradient(135deg, #ec4899 0%, #db2777 100%); color: white; overflow: hidden; position: relative;">
+                <div style="position: absolute; top: -30px; right: -30px; width: 120px; height: 120px; background: rgba(255,255,255,0.1); border-radius: 50%; filter: blur(30px);"></div>
+                <div class="card-body p-4 position-relative z-1">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <h6 class="mb-2" style="opacity: 0.95; font-weight: 500; letter-spacing: 0.5px;">⭐ TOTAL POINTS</h6>
+                            <h2 class="mb-0 fw-bold display-4" id="totalPoints">0</h2>
+                        </div>
+                        <div style="font-size: 2rem; opacity: 0.7;">💎</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Attendance List -->
+    <div class="card border-0 shadow-lg" style="border-radius: 1.5rem; overflow: hidden;">
+        <div class="card-header bg-transparent border-bottom-0 p-4" style="background: linear-gradient(135deg, #f5f7fa 0%, #fafbfc 100%);">
+            <h5 class="mb-0 fw-bold">📊 Attendance Records</h5>
+            <small class="text-muted">Your complete event history</small>
+        </div>
+        <div class="card-body p-4">
+            <div id="attendanceList">
+                <div class="text-center py-5">
+                    <div class="spinner-border text-primary"></div>
+                    <p class="mt-3 text-muted">Loading attendance records...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Helper functions
+function formatDate(dateString) {
+    if (!dateString) return 'N/A';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', { 
+        year: 'numeric', 
+        month: 'short', 
+        day: 'numeric'
+    });
+}
+
+function formatDateTime(dateString) {
+    if (!dateString) return 'N/A';
+    const date = new Date(dateString);
+    return date.toLocaleString('en-US', { 
+        year: 'numeric', 
+        month: 'short', 
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+}
+
+function showLoading(show) {
+    // Handled by innerHTML replacement
+}
+
+async function loadAttendance() {
+    const container = document.getElementById('attendanceList');
+    
+    try {
+        console.log('Loading attendance...');
+        const result = await EventsAPI.getMyAttendance();
+        console.log('Attendance result:', result);
+        
+        if (!result.ok) {
+            throw new Error(`API Error (${result.status}): ${result.error || 'Unknown error'}`);
+        }
+        
+        if (result.data && result.data.results && result.data.results.length > 0) {
+            const attendances = result.data.results;
+            
+            // Calculate stats
+            const totalEvents = attendances.length;
+            const verifiedCount = attendances.filter(a => a.is_verified).length;
+            const pendingCount = attendances.filter(a => !a.is_verified && a.verification_status === 'PENDING').length;
+            const totalPoints = attendances.reduce((sum, a) => sum + a.points_awarded, 0);
+            const avgPoints = verifiedCount > 0 ? Math.round(totalPoints / verifiedCount) : 0;
+            
+            // Update stats
+            const totalEventsEl = document.getElementById('totalEvents');
+            const totalPointsEl = document.getElementById('totalPoints');
+            const verifiedCountEl = document.getElementById('verifiedCount');
+            const pendingCountEl = document.getElementById('pendingCount');
+            
+            if (totalEventsEl) totalEventsEl.textContent = totalEvents;
+            if (totalPointsEl) totalPointsEl.textContent = totalPoints;
+            if (verifiedCountEl) verifiedCountEl.textContent = verifiedCount;
+            if (pendingCountEl) pendingCountEl.textContent = pendingCount;
+            
+            // Display attendance list
+            container.innerHTML = `
+                <div>
+                    ${attendances.map((attendance, index) => {
+                        let statusColor = '#6b7280';
+                        let statusBg = '#f3f4f6';
+                        let statusIcon = 'hourglass';
+                        let statusText = 'Unknown';
+                        
+                        if (attendance.is_verified) {
+                            statusColor = '#10b981';
+                            statusBg = '#f0fdf4';
+                            statusIcon = 'check-circle-fill';
+                            statusText = 'Verified';
+                        } else if (attendance.verification_status === 'PENDING') {
+                            statusColor = '#f59e0b';
+                            statusBg = '#fffbeb';
+                            statusIcon = 'hourglass-split';
+                            statusText = 'Pending';
+                        } else if (attendance.verification_status === 'REJECTED') {
+                            statusColor = '#ef4444';
+                            statusBg = '#fef2f2';
+                            statusIcon = 'x-circle-fill';
+                            statusText = 'Rejected';
+                        }
+                        
+                        return `
+                            <div style="padding: 1.25rem; border-radius: 1rem; background: ${statusBg}; margin-bottom: ${index < attendances.length - 1 ? '1rem' : '0'}; border-left: 4px solid ${statusColor}; transition: transform 0.2s ease;">
+                                <div class="row align-items-center">
+                                    <div class="col-md-3">
+                                        <h6 class="mb-1 fw-bold">${attendance.event_title}</h6>
+                                        <small class="text-muted"><i class="bi bi-calendar"></i> ${formatDate(attendance.event_date)}</small>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <small class="text-muted d-block"><i class="bi bi-geo-alt"></i> LOCATION</small>
+                                        <strong>${attendance.event_location}</strong>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <small class="text-muted d-block"><i class="bi bi-clock"></i> SCANNED</small>
+                                        <strong>${formatDateTime(attendance.scanned_at)}</strong>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <small class="text-muted d-block"><i class="bi bi-star"></i> POINTS</small>
+                                        <strong style="color: ${attendance.points_awarded > 0 ? '#10b981' : '#6b7280'}; font-size: 1.1rem;">+${attendance.points_awarded}</strong>
+                                    </div>
+                                    <div class="col-md-2 text-end">
+                                        <small style="color: ${statusColor}; font-weight: 600; display: inline-flex; align-items: center; gap: 0.25rem; background: rgba(${statusColor}, 0.1); padding: 0.5rem 0.75rem; border-radius: 0.5rem;">
+                                            <i class="bi bi-${statusIcon}"></i> ${statusText}
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        } else {
+            container.innerHTML = `
+                <div class="text-center py-5">
+                    <div style="font-size: 4rem; margin-bottom: 1rem; opacity: 0.5;">📆</div>
+                    <h5 class="mt-3 text-muted">No Attendance Records Yet</h5>
+                    <p class="text-muted small mb-4">Start attending events to build your attendance history and earn points!</p>
+                    <a href="/citizen-events/" class="btn" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 0.75rem; padding: 0.75rem 1.5rem; font-weight: 600;">
+                        <i class="bi bi-calendar-event"></i> View Available Events
+                    </a>
+                </div>
+            `;
+            
+            // Reset stats
+            const totalEventsEl = document.getElementById('totalEvents');
+            const totalPointsEl = document.getElementById('totalPoints');
+            const verifiedCountEl = document.getElementById('verifiedCount');
+            const pendingCountEl = document.getElementById('pendingCount');
+            
+            if (totalEventsEl) totalEventsEl.textContent = '0';
+            if (totalPointsEl) totalPointsEl.textContent = '0';
+            if (verifiedCountEl) verifiedCountEl.textContent = '0';
+            if (pendingCountEl) pendingCountEl.textContent = '0';
+        }
+    } catch (error) {
+        console.error('Attendance loading error:', error);
+        container.innerHTML = `<div class="alert alert-danger">Error loading attendance records: ${error.message}</div>`;
+    }
+}
+
+function getStatusBadge(status, isVerified) {
+    if (isVerified) {
+        return '<span class="badge bg-success"><i class="bi bi-check-circle"></i> Verified</span>';
+    } else if (status === 'PENDING') {
+        return '<span class="badge bg-warning"><i class="bi bi-clock"></i> Pending</span>';
+    } else if (status === 'REJECTED') {
+        return '<span class="badge bg-danger"><i class="bi bi-x-circle"></i> Rejected</span>';
+    }
+    return '<span class="badge bg-secondary">Unknown</span>';
+}
+
+document.addEventListener('DOMContentLoaded', loadAttendance);
+</script>
+{% endblock %}

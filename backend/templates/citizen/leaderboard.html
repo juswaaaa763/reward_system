@@ -1,0 +1,317 @@
+{% extends 'base_citizen.html' %}
+{% load static %}
+{% block title %}Leaderboard - Citizen{% endblock %}
+
+{% block extra_css %}
+<style>
+.rank-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    font-weight: bold;
+    font-size: 1rem;
+}
+
+.rank-badge.large {
+    width: 60px;
+    height: 60px;
+    font-size: 1.5rem;
+}
+
+.rank-badge.gold {
+    background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+}
+
+.rank-badge.silver {
+    background: linear-gradient(135deg, #C0C0C0 0%, #A8A8A8 100%);
+}
+
+.rank-badge.bronze {
+    background: linear-gradient(135deg, #CD7F32 0%, #B87333 100%);
+}
+
+.leaderboard-row.current-user {
+    background-color: #fff3cd;
+    font-weight: 600;
+}
+
+.leaderboard-row.current-user td {
+    border-top: 2px solid #ffc107;
+    border-bottom: 2px solid #ffc107;
+}
+
+.leaderboard-row.current-user td:first-child {
+    border-left: 2px solid #ffc107;
+}
+
+.leaderboard-row.current-user td:last-child {
+    border-right: 2px solid #ffc107;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="p-4 bg-light min-vh-100">
+    <!-- Enhanced Header -->
+    <div class="mb-5" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%); border-radius: 1.5rem; padding: 3rem 2rem; color: white; position: relative; overflow: hidden;">
+        <div style="position: absolute; top: -50px; right: -50px; width: 200px; height: 200px; background: rgba(255,255,255,0.1); border-radius: 50%; filter: blur(40px);"></div>
+        <div class="d-flex justify-content-between align-items-center position-relative z-1">
+            <div>
+                <h1 class="mb-2 fw-bold" style="font-size: 2.5rem;">🏆 Leaderboard</h1>
+                <p class="mb-0 fs-6" style="opacity: 0.95;">See how you rank among the community</p>
+            </div>
+            <div style="text-align: center;">
+                <div style="font-size: 3rem; margin-bottom: 0.5rem;">📊</div>
+                <span class="badge" style="background: rgba(255,255,255,0.3); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.5); padding: 0.5rem 1rem; border-radius: 2rem; font-size: 0.9rem;">Track Rankings</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Enhanced My Rank Card -->
+    <div class="card border-0 shadow-lg mb-5" style="border-radius: 1.5rem; overflow: hidden;">
+        <div style="background: linear-gradient(135deg, #f5f7fa 0%, #fafbfc 100%); padding: 1.5rem; border-bottom: 1px solid #e5e7eb;">
+            <h5 class="mb-0 fw-bold">👤 Your Current Rank</h5>
+        </div>
+        <div class="card-body p-4">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <div class="d-flex align-items-center">
+                        <div class="rank-badge large me-4" id="myRankBadge" style="font-size: 1.5rem; width: 80px; height: 80px;">-</div>
+                        <div>
+                            <h3 class="mb-1 fw-bold" id="myRankText">Not Ranked</h3>
+                            <p class="mb-0 text-muted" id="myValueText">0 points</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <div id="myStreakInfo" style="background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%); color: white; padding: 1.5rem; border-radius: 1rem; text-align: center;">
+                        <small style="opacity: 0.95; font-weight: 500;">🔥 Current Streak</small>
+                        <h3 class="mb-0 fw-bold mt-2"><span id="currentStreak">0</span> days</h3>
+                        <small style="opacity: 0.95;">Keep the momentum!</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaderboard Type Tabs -->
+    <div class="card border-0 shadow-lg mb-5" style="border-radius: 1.5rem; overflow: hidden;">
+        <div style="background: linear-gradient(135deg, #f5f7fa 0%, #fafbfc 100%); padding: 1.5rem; border-bottom: 1px solid #e5e7eb;">
+            <h5 class="mb-0 fw-bold">📈 Leaderboard Type</h5>
+        </div>
+        <div class="card-body p-4">
+            <ul class="nav nav-tabs border-0" id="leaderboardTypeTabs" role="tablist" style="gap: 1rem;">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="points-tab" data-bs-toggle="tab" data-bs-target="#points"
+                            type="button" role="tab" onclick="switchLeaderboardType('points')" style="border-radius: 0.75rem; border: 2px solid transparent; padding: 0.75rem 1.5rem; font-weight: 600; transition: all 0.3s ease;">
+                        ⭐ Points
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="events-tab" data-bs-toggle="tab" data-bs-target="#events"
+                            type="button" role="tab" onclick="switchLeaderboardType('events')" style="border-radius: 0.75rem; border: 2px solid transparent; padding: 0.75rem 1.5rem; font-weight: 600; transition: all 0.3s ease;">
+                        📅 Events Attended
+                    </button>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Period Filter -->
+    <div class="card border-0 shadow-lg mb-5" style="border-radius: 1.5rem; overflow: hidden;">
+        <div style="background: linear-gradient(135deg, #f5f7fa 0%, #fafbfc 100%); padding: 1.5rem; border-bottom: 1px solid #e5e7eb;">
+            <h5 class="mb-0 fw-bold">📅 Time Period</h5>
+        </div>
+        <div class="card-body p-4">
+            <div class="d-flex align-items-center gap-3 flex-wrap" id="periodFilter">
+                <input type="radio" class="btn-check" name="period" id="period-all" value="all_time" checked>
+                <label class="btn" style="background: #f0f4ff; color: #667eea; border: 2px solid #667eea; border-radius: 0.75rem; padding: 0.75rem 1.5rem; font-weight: 600; cursor: pointer; transition: all 0.3s ease;" for="period-all" onclick="changePeriod('all_time')">All Time</label>
+
+                <input type="radio" class="btn-check" name="period" id="period-monthly" value="monthly">
+                <label class="btn" style="background: white; color: #6b7280; border: 2px solid #e5e7eb; border-radius: 0.75rem; padding: 0.75rem 1.5rem; font-weight: 600; cursor: pointer; transition: all 0.3s ease;" for="period-monthly" onclick="changePeriod('monthly')">This Month</label>
+
+                <input type="radio" class="btn-check" name="period" id="period-weekly" value="weekly">
+                <label class="btn" style="background: white; color: #6b7280; border: 2px solid #e5e7eb; border-radius: 0.75rem; padding: 0.75rem 1.5rem; font-weight: 600; cursor: pointer; transition: all 0.3s ease;" for="period-weekly" onclick="changePeriod('weekly')">This Week</label>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaderboard Table -->
+    <div class="card border-0 shadow-lg" style="border-radius: 1.5rem; overflow: hidden;">
+        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 1.5rem;">
+            <h5 class="mb-0 fw-bold">🏅 <span id="leaderboardTitle">Top Contributors</span></h5>
+        </div>
+        <div class="card-body p-4">
+            <div id="loadingMessage" class="text-center py-5">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-2 text-muted">Loading leaderboard...</p>
+            </div>
+
+            <div id="leaderboardTable" style="display: none;">
+                <div class="table-responsive">
+                    <table class="table" style="border: none;">
+                        <thead style="background: #f9fafb;">
+                            <tr style="border-bottom: 2px solid #e5e7eb;">
+                                <th width="80" style="color: #6b7280; font-weight: 600;">Rank</th>
+                                <th style="color: #6b7280; font-weight: 600;">Name</th>
+                                <th width="150" class="text-end" style="color: #6b7280; font-weight: 600;"><span id="valueColumnHeader">Points</span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboardBody">
+                            <!-- Filled by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="noDataMessage" style="display: none;">
+                <div class="text-center py-5">
+                    <div style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.3;">📊</div>
+                    <p class="text-muted fw-bold">No data available for this leaderboard.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const API_URL = 'http://localhost:8000/api';
+    const accessToken = localStorage.getItem('access_token');
+
+    // State
+    let currentType = 'points';
+    let currentPeriod = 'all_time';
+
+    // Check authentication
+    if (!accessToken) {
+        window.location.href = '/register/';
+    }
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', function() {
+        loadUserStreak();
+        loadLeaderboard();
+    });
+
+    function switchLeaderboardType(type) {
+        currentType = type;
+        loadLeaderboard();
+    }
+
+    function changePeriod(period) {
+        currentPeriod = period;
+        loadLeaderboard();
+    }
+
+    async function loadLeaderboard() {
+        const loadingMessage = document.getElementById('loadingMessage');
+        const leaderboardTable = document.getElementById('leaderboardTable');
+        const noDataMessage = document.getElementById('noDataMessage');
+
+        // Show loading
+        loadingMessage.style.display = 'block';
+        leaderboardTable.style.display = 'none';
+        noDataMessage.style.display = 'none';
+
+        try {
+            const response = await fetch(`${API_URL}/leaderboard/?type=${currentType}&period=${currentPeriod}&limit=10`, {
+                headers: {
+                    'Authorization': `Bearer ${accessToken}`
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to load leaderboard');
+            }
+
+            const data = await response.json();
+
+            // Update title
+            const typeText = currentType === 'points' ? 'Points' : 'Events Attended';
+            const periodText = currentPeriod === 'all_time' ? 'All Time' :
+                              currentPeriod === 'monthly' ? 'This Month' : 'This Week';
+            document.getElementById('leaderboardTitle').textContent = `Top Contributors - ${typeText} (${periodText})`;
+            document.getElementById('valueColumnHeader').textContent = currentType === 'points' ? 'Points' : 'Events';
+
+            // Update my rank
+            if (data.user_rank) {
+                document.getElementById('myRankBadge').textContent = `#${data.user_rank}`;
+                document.getElementById('myRankText').textContent = `Rank #${data.user_rank}`;
+
+                const userEntry = data.leaderboard.find(entry => entry.is_current_user);
+                if (userEntry) {
+                    const valueText = currentType === 'points' ? `${userEntry.value} points` : `${userEntry.value} events`;
+                    document.getElementById('myValueText').textContent = valueText;
+                }
+            } else {
+                document.getElementById('myRankBadge').textContent = '-';
+                document.getElementById('myRankText').textContent = 'Not Ranked';
+                document.getElementById('myValueText').textContent = '0 ' + (currentType === 'points' ? 'points' : 'events');
+            }
+
+            // Populate table
+            if (data.leaderboard && data.leaderboard.length > 0) {
+                const tbody = document.getElementById('leaderboardBody');
+                tbody.innerHTML = data.leaderboard.map(entry => {
+                    const rankBadgeClass = entry.rank === 1 ? 'gold' : entry.rank === 2 ? 'silver' : entry.rank === 3 ? 'bronze' : '';
+                    const bgColor = entry.is_current_user ? '#f0f4ff' : 'white';
+                    const borderColor = entry.is_current_user ? '#667eea' : '#e5e7eb';
+                    const borderWidth = entry.is_current_user ? '2px' : '1px';
+
+                    return `
+                        <tr style="background: ${bgColor}; border: ${borderWidth} solid ${borderColor}; border-radius: 0.75rem;">
+                            <td style="padding: 1.25rem; border: none;">
+                                <div class="rank-badge ${rankBadgeClass}" style="${entry.rank === 1 ? 'width: 50px; height: 50px; font-size: 1.2rem;' : ''}">#${entry.rank}</div>
+                            </td>
+                            <td style="padding: 1.25rem; border: none; vertical-align: middle;">
+                                <strong style="color: #1f2937; font-weight: 600;">${entry.full_name}</strong>
+                                ${entry.is_current_user ? '<span class="badge" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; margin-left: 0.75rem; padding: 0.4rem 0.8rem; border-radius: 0.5rem; font-weight: 600;">You</span>' : ''}
+                            </td>
+                            <td style="padding: 1.25rem; border: none; text-align: right; vertical-align: middle;">
+                                <strong style="color: #667eea; font-size: 1.1rem; font-weight: 700;">${entry.value.toLocaleString()}</strong>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+                loadingMessage.style.display = 'none';
+                leaderboardTable.style.display = 'block';
+            } else {
+                loadingMessage.style.display = 'none';
+                noDataMessage.style.display = 'block';
+            }
+
+        } catch (error) {
+            console.error('Error loading leaderboard:', error);
+            loadingMessage.style.display = 'none';
+            noDataMessage.style.display = 'block';
+        }
+    }
+
+    async function loadUserStreak() {
+        try {
+            const response = await fetch(`${API_URL}/streak/`, {
+                headers: {
+                    'Authorization': `Bearer ${accessToken}`
+                }
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                document.getElementById('currentStreak').textContent = data.current_streak || 0;
+            }
+        } catch (error) {
+            console.error('Error loading streak:', error);
+        }
+    }
+</script>
+{% endblock %}

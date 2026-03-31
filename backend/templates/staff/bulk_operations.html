@@ -1,0 +1,1179 @@
+{% extends "staff/base.html" %}
+{% load static %}
+
+{% block title %}Bulk Operations - Staff{% endblock %}
+
+{% block content %}
+<div class="bg-gradient-to-br from-slate-50 via-blue-50 to-purple-50 rounded-lg min-h-screen">
+    <div class="px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Header -->
+        <div class="mb-8 animate-slide-down">
+            <h1 class="text-4xl font-bold gradient-text mb-2">Bulk Operations</h1>
+            <p class="text-gray-600 text-lg">Execute large-scale updates and manage batch processes</p>
+        </div>
+
+        <!-- Action Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            <!-- New Operation Card -->
+            <div class="card-modern p-6">
+                <h3 class="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
+                    <i class="bi bi-play-circle text-blue-600"></i> Start New Operation
+                </h3>
+                <form id="bulkOpForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Operation Type</label>
+                        <select id="opType" name="operation_type" class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:border-blue-500 outline-none bg-white" onchange="toggleInputs()">
+                            <option value="">Select operation...</option>
+                            <option value="AWARD_POINTS">Bulk Award Points</option>
+                            <option value="BULK_APPROVE_REDEMPTIONS">Bulk Approve Redemptions</option>
+                            <option value="VERIFY_USERS">Bulk Verify Users</option>
+                            <option value="IMPORT_USERS">Import Users (CSV)</option>
+                        </select>
+                    </div>
+
+                    <!-- Dynamic Inputs -->
+                    <div id="pointsInput" class="hidden space-y-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Points Amount</label>
+                            <input type="number" name="points" min="0" class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="e.g. 50">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Reason / Description</label>
+                            <input type="text" name="reason" class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:border-blue-500 outline-none" placeholder="e.g. Community Cleanup Participation">
+                        </div>
+                    </div>
+
+                    <!-- Citizens Selection with Checkboxes -->
+                    <div id="citizensContainer" class="hidden space-y-4">
+                        <label class="block text-sm font-semibold text-gray-700 mb-3">Select Citizens</label>
+                        <div class="flex items-center gap-3 mb-4 pb-3 border-b border-gray-200">
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll()" class="w-5 h-5 rounded border-gray-300 text-blue-600 cursor-pointer">
+                                <span class="text-sm font-semibold text-gray-700">Select All</span>
+                            </label>
+                            <span class="text-xs text-gray-500 ml-auto" id="selectedCount">0 selected</span>
+                        </div>
+                        
+                        <!-- Citizens List -->
+                        <div id="citizensList" class="space-y-2 border border-gray-200 rounded-lg p-3 max-h-80 overflow-y-auto bg-gray-50">
+                            <div class="text-center py-8 text-gray-500">
+                                <div class="animate-spin w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full mx-auto mb-2"></div>
+                                Loading citizens...
+                            </div>
+                        </div>
+                        
+                        <!-- Pagination -->
+                        <div id="citizensPagination" class="flex justify-center items-center gap-2 mt-4 hidden">
+                            <button type="button" onclick="prevPage()" class="px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-100">Previous</button>
+                            <span id="pageInfo" class="text-sm text-gray-600">Page 1</span>
+                            <button type="button" onclick="nextPage()" class="px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-100">Next</button>
+                        </div>
+                    </div>
+
+                    <!-- Bulk Approve Redemptions Input -->
+                    <div id="redemptionsInput" class="hidden space-y-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Status Filter (Optional)</label>
+                            <select id="redemptionStatusFilter" class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:border-blue-500 outline-none" onchange="loadRedemptions()">
+                                <option value="">All Redemptions</option>
+                                <option value="PENDING" selected>Pending Only</option>
+                                <option value="APPROVED">Approved</option>
+                                <option value="REJECTED">Rejected</option>
+                                <option value="CLAIMED">Claimed</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Notes (Optional)</label>
+                            <textarea id="redemptionNotes" class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:border-blue-500 outline-none" rows="3" placeholder="Add notes for the approval"></textarea>
+                        </div>
+
+                        <!-- Redemptions Selection with Checkboxes -->
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-3">Select Redemptions</label>
+                            <div class="flex items-center gap-3 mb-4 pb-3 border-b border-gray-200">
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input type="checkbox" id="selectAllRedemptionsCheckbox" onchange="toggleSelectAllRedemptions()" class="w-5 h-5 rounded border-gray-300 text-blue-600 cursor-pointer">
+                                    <span class="text-sm font-semibold text-gray-700">Select All</span>
+                                </label>
+                                <span class="text-xs text-gray-500 ml-auto" id="selectedRedemptionsCount">0 selected</span>
+                            </div>
+                            
+                            <!-- Redemptions List -->
+                            <div id="redemptionsList" class="space-y-2 border border-gray-200 rounded-lg p-3 max-h-80 overflow-y-auto bg-gray-50">
+                                <div class="text-center py-8 text-gray-500">
+                                    <div class="animate-spin w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full mx-auto mb-2"></div>
+                                    Loading redemptions...
+                                </div>
+                            </div>
+                            
+                            <!-- Pagination -->
+                            <div id="redemptionsPagination" class="flex justify-center items-center gap-2 mt-4 hidden">
+                                <button type="button" onclick="prevRedemptionsPage()" class="px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-100">Previous</button>
+                                <span id="redemptionsPageInfo" class="text-sm text-gray-600">Page 1</span>
+                                <button type="button" onclick="nextRedemptionsPage()" class="px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-100">Next</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="fileInput" class="hidden space-y-4">
+                        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                            <p class="text-sm text-blue-900 mb-3 font-semibold">CSV Template Instructions:</p>
+                            <ul class="text-xs text-blue-800 space-y-1 list-disc list-inside">
+                                <li>Download the template to see the required format</li>
+                                <li><strong>Required fields:</strong> email, first_name, last_name</li>
+                                <li>All imported users will be registered as CITIZEN role</li>
+                                <li>Email must be unique for each user</li>
+                                <li>Birthdate format: YYYY-MM-DD (e.g., 1990-05-15)</li>
+                                <li>Do not modify column headers</li>
+                            </ul>
+                            <button type="button" onclick="downloadCSVTemplate()" class="mt-3 inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors">
+                                <i class="bi bi-download"></i> Download Template
+                            </button>
+                        </div>
+
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Upload CSV File</label>
+                        <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:bg-gray-50 transition-colors cursor-pointer" onclick="document.getElementById('csvFile').click()">
+                            <i class="bi bi-cloud-upload text-3xl text-gray-400 mb-2"></i>
+                            <p class="text-sm text-gray-500">Click to upload or drag and drop</p>
+                            <input type="file" id="csvFile" name="file" class="hidden" accept=".csv">
+                            <p id="fileName" class="text-xs text-blue-600 mt-2 font-medium"></p>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold transition-all hover:shadow-md flex items-center justify-center gap-2">
+                        <i class="bi bi-lightning-charge"></i> Execute Operation
+                    </button>
+                </form>
+            </div>
+
+            <!-- Recent Operations Status -->
+            <div class="card-modern p-6 flex flex-col">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold text-gray-900 flex items-center gap-2">
+                        <i class="bi bi-clock-history text-purple-600"></i> Recent Operations
+                    </h3>
+                    <button onclick="loadOperations()" class="text-sm text-blue-600 hover:text-blue-800">
+                        <i class="bi bi-arrow-clockwise"></i> Refresh
+                    </button>
+                </div>
+                <div class="flex-1 overflow-y-auto max-h-[400px] pr-2 custom-scrollbar">
+                    <div id="operationsList" class="space-y-3">
+                        <!-- Populated by JS -->
+                        <div class="text-center py-8 text-gray-500">
+                            <div class="animate-spin w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full mx-auto mb-2"></div>
+                            Loading operations...
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+            <!-- Detailed Logs Table -->
+            <div class="card-modern shadow-sm">
+                <div class="p-6 border-b border-slate-100 flex justify-between items-center">
+                    <h3 class="text-xl font-bold text-slate-800">Operation Logs</h3>
+                    <button onclick="loadOperations()" class="text-sm text-blue-600 hover:text-blue-800">
+                        <i class="bi bi-arrow-clockwise"></i> Refresh
+                    </button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-slate-50 border-b border-slate-200">
+                            <tr>
+                                <th class="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase">ID</th>
+                                <th class="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase">Type</th>
+                                <th class="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase">Status</th>
+                                <th class="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase">Progress</th>
+                                <th class="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase">Created At</th>
+                                <th class="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logsTableBody" class="divide-y divide-slate-100">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+                <!-- Pagination Controls -->
+                <div id="logsPagination" class="hidden px-6 py-4 border-t border-slate-200 flex items-center justify-between text-sm">
+                    <button onclick="previousLogsPage()" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors font-medium">Previous</button>
+                    <span id="logsPageInfo" class="text-gray-600 font-medium">Page 1</span>
+                    <button onclick="nextLogsPage()" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors font-medium">Next</button>
+                </div>
+            </div>
+    </div>
+</div>
+
+<!-- Operation Details Modal -->
+<div id="detailsModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[80vh] overflow-y-auto">
+        <!-- Modal Header -->
+        <div class="sticky top-0 bg-gradient-to-r from-blue-600 to-purple-600 text-white p-6 flex justify-between items-center">
+            <div>
+                <h2 class="text-2xl font-bold" id="modalTitle">Operation Details</h2>
+                <p class="text-blue-100 text-sm" id="modalSubtitle"></p>
+            </div>
+            <button onclick="closeDetailsModal()" class="text-white hover:bg-white/20 p-2 rounded-lg transition-colors">
+                <i class="bi bi-x-lg text-xl"></i>
+            </button>
+        </div>
+
+        <!-- Modal Content -->
+        <div class="p-6 space-y-6">
+            <!-- Operation Info -->
+            <div class="grid grid-cols-2 gap-4">
+                <div class="bg-slate-50 p-4 rounded-lg">
+                    <p class="text-xs font-semibold text-gray-600 uppercase">Operation Type</p>
+                    <p class="text-lg font-bold text-gray-900" id="detailOpType">-</p>
+                </div>
+                <div class="bg-slate-50 p-4 rounded-lg">
+                    <p class="text-xs font-semibold text-gray-600 uppercase">Status</p>
+                    <p class="text-lg font-bold" id="detailOpStatus">-</p>
+                </div>
+                <div class="bg-slate-50 p-4 rounded-lg">
+                    <p class="text-xs font-semibold text-gray-600 uppercase">Created At</p>
+                    <p class="text-sm text-gray-900" id="detailCreatedAt">-</p>
+                </div>
+                <div class="bg-slate-50 p-4 rounded-lg">
+                    <p class="text-xs font-semibold text-gray-600 uppercase">Submitted By</p>
+                    <p class="text-sm text-gray-900" id="detailSubmittedBy">-</p>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div id="progressSection" class="hidden">
+                <p class="text-sm font-semibold text-gray-700 mb-2">Progress</p>
+                <div class="w-full bg-gray-200 rounded-full h-2.5">
+                    <div id="progressBar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <div class="flex justify-between mt-2">
+                    <span class="text-xs text-gray-600" id="progressText">0 / 0 items</span>
+                    <span class="text-xs text-gray-600" id="progressPercent">0%</span>
+                </div>
+            </div>
+
+            <!-- Operation Parameters -->
+            <div id="parametersSection" class="hidden">
+                <h3 class="text-sm font-bold text-gray-900 mb-3">Parameters</h3>
+                <div class="bg-slate-50 p-4 rounded-lg space-y-2" id="parametersContent">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <!-- Error Message -->
+            <div id="errorSection" class="hidden">
+                <div class="bg-red-50 border border-red-200 rounded-lg p-4">
+                    <p class="text-sm font-semibold text-red-700 mb-1">Error</p>
+                    <p class="text-sm text-red-600" id="errorMessage">-</p>
+                </div>
+            </div>
+
+            <!-- Operation Logs -->
+            <div id="logsSection" class="hidden">
+                <h3 class="text-sm font-bold text-gray-900 mb-3">Operation Logs</h3>
+                <div class="border border-gray-200 rounded-lg overflow-hidden">
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-100 border-b border-gray-200">
+                            <tr>
+                                <th class="px-4 py-2 text-left font-semibold text-gray-700">Item ID</th>
+                                <th class="px-4 py-2 text-left font-semibold text-gray-700">Result</th>
+                                <th class="px-4 py-2 text-left font-semibold text-gray-700">Message</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logsTableContent" class="divide-y divide-gray-200">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Timestamps -->
+            <div class="border-t pt-4">
+                <div class="grid grid-cols-2 gap-4 text-xs">
+                    <div>
+                        <p class="text-gray-600 font-semibold">Started</p>
+                        <p class="text-gray-900" id="detailStartedAt">-</p>
+                    </div>
+                    <div>
+                        <p class="text-gray-600 font-semibold">Completed</p>
+                        <p class="text-gray-900" id="detailCompletedAt">-</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="border-t bg-gray-50 px-6 py-4 flex justify-end gap-3">
+            <button onclick="closeDetailsModal()" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors font-medium">
+                Close
+            </button>
+            <button id="executeBtn" onclick="executeOperationNow()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors font-medium hidden">
+                <i class="bi bi-play-fill"></i> Execute Now
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let allCitizens = [];
+    let allRedemptions = [];
+    let currentPage = 1;
+    let currentRedemptionsPage = 1;
+    let logsCurrentPage = 1;
+    let allOperations = [];
+    const itemsPerPage = 10;
+    let selectedCitizens = new Set();
+    let selectedRedemptions = new Set();
+    let currentOperationId = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadOperations();
+        
+        // File input handler
+        document.getElementById('csvFile').addEventListener('change', function(e) {
+            const fileName = e.target.files[0]?.name;
+            document.getElementById('fileName').textContent = fileName || '';
+        });
+
+        // Load citizens when points input is shown
+        loadCitizens();
+    });
+
+    async function loadCitizens() {
+        try {
+            const token = localStorage.getItem('access_token');
+            allCitizens = [];
+            let page = 1;
+            let hasMore = true;
+            
+            // Load all pages of citizens
+            while (hasMore) {
+                const response = await fetch(`/api/users/?role=CITIZEN&page=${page}&page_size=100`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                
+                let data = await response.json();
+                
+                // Handle response format
+                if (Array.isArray(data)) {
+                    allCitizens = data;
+                    hasMore = false;
+                } else if (data.results && Array.isArray(data.results)) {
+                    // Add results from this page
+                    allCitizens.push(...data.results);
+                    // Check if there are more pages
+                    hasMore = !!data.next;
+                    page++;
+                } else {
+                    hasMore = false;
+                }
+            }
+            
+            currentPage = 1; // Reset to first page
+            renderCitizensList();
+        } catch (error) {
+            console.error('Error loading citizens:', error);
+            document.getElementById('citizensList').innerHTML = 
+                '<div class="text-center py-4 text-red-600 text-sm">Error loading citizens. Please try again.</div>';
+        }
+    }
+
+    function renderCitizensList() {
+        const startIdx = (currentPage - 1) * itemsPerPage;
+        const endIdx = startIdx + itemsPerPage;
+        const paginatedCitizens = allCitizens.slice(startIdx, endIdx);
+        
+        const container = document.getElementById('citizensList');
+        
+        if (paginatedCitizens.length === 0) {
+            container.innerHTML = '<div class="text-center py-4 text-gray-500 text-sm">No citizens found.</div>';
+            return;
+        }
+
+        container.innerHTML = paginatedCitizens.map(citizen => `
+            <label class="flex items-center gap-3 p-2 rounded hover:bg-white transition-colors cursor-pointer">
+                <input type="checkbox" value="${citizen.id}" class="citizenCheckbox w-4 h-4 rounded border-gray-300 text-blue-600 cursor-pointer" 
+                    onchange="updateSelectedCount()" ${selectedCitizens.has(citizen.id) ? 'checked' : ''}>
+                <div class="flex-1">
+                    <p class="text-sm font-medium text-gray-900">${citizen.first_name} ${citizen.last_name}</p>
+                    <p class="text-xs text-gray-500">${citizen.email}</p>
+                </div>
+                <span class="text-xs text-gray-500">ID: ${citizen.id}</span>
+            </label>
+        `).join('');
+
+        // Show pagination if needed
+        const totalPages = Math.ceil(allCitizens.length / itemsPerPage);
+        const pagination = document.getElementById('citizensPagination');
+        
+        if (totalPages > 1) {
+            pagination.classList.remove('hidden');
+            document.getElementById('pageInfo').textContent = `Page ${currentPage} of ${totalPages}`;
+        } else {
+            pagination.classList.add('hidden');
+        }
+    }
+
+    function toggleSelectAll() {
+        const checkbox = document.getElementById('selectAllCheckbox');
+        
+        if (checkbox.checked) {
+            // Select ALL citizens from the entire allCitizens array
+            allCitizens.forEach(citizen => {
+                selectedCitizens.add(citizen.id);
+            });
+        } else {
+            // Deselect all citizens
+            selectedCitizens.clear();
+        }
+        
+        // Update all visible checkboxes on current page
+        const citizenCheckboxes = document.querySelectorAll('.citizenCheckbox');
+        citizenCheckboxes.forEach(cb => {
+            cb.checked = checkbox.checked;
+        });
+        
+        updateSelectedCount();
+    }
+
+    function updateSelectedCount() {
+        // Get the checkbox that triggered this update from the HTML
+        const citizenCheckboxes = document.querySelectorAll('.citizenCheckbox');
+        citizenCheckboxes.forEach(cb => {
+            const citizenId = parseInt(cb.value);
+            if (cb.checked) {
+                selectedCitizens.add(citizenId);
+            } else {
+                selectedCitizens.delete(citizenId);
+            }
+        });
+        
+        document.getElementById('selectedCount').textContent = `${selectedCitizens.size} selected`;
+        
+        // Update select all checkbox state - compare against total citizens in allCitizens
+        const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+        selectAllCheckbox.checked = selectedCitizens.size === allCitizens.length && allCitizens.length > 0;
+    }
+
+    function nextPage() {
+        const totalPages = Math.ceil(allCitizens.length / itemsPerPage);
+        if (currentPage < totalPages) {
+            currentPage++;
+            renderCitizensList();
+        }
+    }
+
+    function prevPage() {
+        if (currentPage > 1) {
+            currentPage--;
+            renderCitizensList();
+        }
+    }
+
+    // Redemptions Functions
+    async function loadRedemptions() {
+        try {
+            const token = localStorage.getItem('access_token');
+            const response = await fetch('/api/redemptions/?page_size=100', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            
+            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+            
+            let data = await response.json();
+            
+            // Handle response format
+            if (Array.isArray(data)) {
+                allRedemptions = data;
+            } else if (data.results) {
+                allRedemptions = data.results;
+            } else {
+                allRedemptions = [];
+            }
+            
+            // Apply status filter if selected
+            const statusFilter = document.getElementById('redemptionStatusFilter').value;
+            if (statusFilter) {
+                allRedemptions = allRedemptions.filter(r => r.status === statusFilter);
+            }
+            
+            currentRedemptionsPage = 1; // Reset to first page
+            renderRedemptionsList();
+        } catch (error) {
+            console.error('Error loading redemptions:', error);
+            document.getElementById('redemptionsList').innerHTML = 
+                '<div class="text-center py-4 text-red-600 text-sm">Error loading redemptions. Please try again.</div>';
+        }
+    }
+
+    function renderRedemptionsList() {
+        const startIdx = (currentRedemptionsPage - 1) * itemsPerPage;
+        const endIdx = startIdx + itemsPerPage;
+        const paginatedRedemptions = allRedemptions.slice(startIdx, endIdx);
+        
+        const container = document.getElementById('redemptionsList');
+        
+        if (paginatedRedemptions.length === 0) {
+            container.innerHTML = '<div class="text-center py-4 text-gray-500 text-sm">No pending redemptions found.</div>';
+            return;
+        }
+
+        container.innerHTML = paginatedRedemptions.map(redemption => `
+            <label class="flex items-center gap-3 p-3 rounded hover:bg-white transition-colors cursor-pointer border border-gray-200">
+                <input type="checkbox" value="${redemption.id}" class="redemptionCheckbox w-4 h-4 rounded border-gray-300 text-blue-600 cursor-pointer" 
+                    onchange="updateSelectedRedemptionsCount()" ${selectedRedemptions.has(redemption.id) ? 'checked' : ''}>
+                <div class="flex-1">
+                    <p class="text-sm font-medium text-gray-900">${redemption.citizen_name || 'Unknown'} - ${redemption.item_name || 'Item'}</p>
+                    <p class="text-xs text-gray-500">Points: ${redemption.total_points || 0} | Requested: ${new Date(redemption.requested_at).toLocaleDateString()}</p>
+                </div>
+                <span class="text-xs text-gray-500">ID: ${redemption.id}</span>
+            </label>
+        `).join('');
+
+        // Show pagination if needed
+        const totalPages = Math.ceil(allRedemptions.length / itemsPerPage);
+        const pagination = document.getElementById('redemptionsPagination');
+        
+        if (totalPages > 1) {
+            pagination.classList.remove('hidden');
+            document.getElementById('redemptionsPageInfo').textContent = `Page ${currentRedemptionsPage} of ${totalPages}`;
+        } else {
+            pagination.classList.add('hidden');
+        }
+    }
+
+    function toggleSelectAllRedemptions() {
+        const checkbox = document.getElementById('selectAllRedemptionsCheckbox');
+        const redemptionCheckboxes = document.querySelectorAll('.redemptionCheckbox');
+        
+        redemptionCheckboxes.forEach(cb => {
+            cb.checked = checkbox.checked;
+            if (checkbox.checked) {
+                selectedRedemptions.add(parseInt(cb.value));
+            } else {
+                selectedRedemptions.delete(parseInt(cb.value));
+            }
+        });
+        
+        updateSelectedRedemptionsCount();
+    }
+
+    function updateSelectedRedemptionsCount() {
+        const redemptionCheckboxes = document.querySelectorAll('.redemptionCheckbox:checked');
+        selectedRedemptions.clear();
+        redemptionCheckboxes.forEach(cb => {
+            selectedRedemptions.add(parseInt(cb.value));
+        });
+        
+        document.getElementById('selectedRedemptionsCount').textContent = `${selectedRedemptions.size} selected`;
+        
+        // Update select all checkbox state
+        const selectAllCheckbox = document.getElementById('selectAllRedemptionsCheckbox');
+        const allCheckboxes = document.querySelectorAll('.redemptionCheckbox');
+        selectAllCheckbox.checked = selectedRedemptions.size === allCheckboxes.length && allCheckboxes.length > 0;
+    }
+
+    function nextRedemptionsPage() {
+        const totalPages = Math.ceil(allRedemptions.length / itemsPerPage);
+        if (currentRedemptionsPage < totalPages) {
+            currentRedemptionsPage++;
+            renderRedemptionsList();
+        }
+    }
+
+    function prevRedemptionsPage() {
+        if (currentRedemptionsPage > 1) {
+            currentRedemptionsPage--;
+            renderRedemptionsList();
+        }
+    }
+
+    function toggleInputs() {
+        const type = document.getElementById('opType').value;
+        const pointsInput = document.getElementById('pointsInput');
+        const fileInput = document.getElementById('fileInput');
+        const redemptionsInput = document.getElementById('redemptionsInput');
+        const citizensContainer = document.getElementById('citizensContainer');
+
+        // Hide all sections first
+        pointsInput.classList.add('hidden');
+        fileInput.classList.add('hidden');
+        redemptionsInput.classList.add('hidden');
+        citizensContainer.classList.add('hidden');
+
+        if (type === 'AWARD_POINTS') {
+            pointsInput.classList.remove('hidden');
+            citizensContainer.classList.remove('hidden');
+            loadCitizens();
+        } else if (type === 'VERIFY_USERS') {
+            citizensContainer.classList.remove('hidden');
+            loadCitizens();
+        } else if (type === 'BULK_APPROVE_REDEMPTIONS') {
+            redemptionsInput.classList.remove('hidden');
+            loadRedemptions();
+        } else if (type === 'IMPORT_USERS') {
+            fileInput.classList.remove('hidden');
+        }
+    }
+
+    async function loadOperations() {
+        try {
+            const token = localStorage.getItem('access_token');
+            const response = await fetch('/api/bulk/operations/', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const data = await response.json();
+            
+            if (response.ok) {
+                allOperations = data.results || data;
+                logsCurrentPage = 1; // Reset to first page
+                renderOperationsList(allOperations);
+                renderLogsTable(allOperations);
+            }
+        } catch (error) {
+            console.error('Error loading operations:', error);
+        }
+    }
+
+    function renderOperationsList(ops) {
+        const container = document.getElementById('operationsList');
+        if (!ops.length) {
+            container.innerHTML = '<p class="text-center text-gray-500 py-4">No recent operations</p>';
+            return;
+        }
+
+        container.innerHTML = ops.slice(0, 5).map(op => `
+            <div class="p-4 rounded-lg border border-gray-100 bg-white hover:shadow-sm transition-shadow">
+                <div class="flex justify-between items-start mb-2">
+                    <span class="font-semibold text-gray-800">${formatOpType(op.operation_type)}</span>
+                    <span class="px-2 py-1 rounded-full text-xs font-bold ${getStatusColor(op.status)}">
+                        ${op.status}
+                    </span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2 mb-2">
+                    <div class="bg-blue-600 h-2 rounded-full transition-all duration-500" style="width: ${calculateProgress(op)}%"></div>
+                </div>
+                <div class="flex justify-between text-xs text-gray-500">
+                    <span>${op.successful_items} / ${op.total_items} items</span>
+                    <span>${new Date(op.created_at).toLocaleDateString()}</span>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function renderLogsTable(ops) {
+        const logsPerPage = 10;
+        const startIdx = (logsCurrentPage - 1) * logsPerPage;
+        const endIdx = startIdx + logsPerPage;
+        const paginatedOps = ops.slice(startIdx, endIdx);
+        
+        const tbody = document.getElementById('logsTableBody');
+        tbody.innerHTML = paginatedOps.map(op => `
+            <tr class="hover:bg-slate-50">
+                <td class="px-6 py-4 font-mono text-xs text-slate-600">#${op.id}</td>
+                <td class="px-6 py-4 font-medium text-slate-900">${formatOpType(op.operation_type)}</td>
+                <td class="px-6 py-4">
+                    <span class="px-2 py-1 rounded-full text-xs font-bold ${getStatusColor(op.status)}">
+                        ${op.status}
+                    </span>
+                </td>
+                <td class="px-6 py-4 text-sm text-slate-600">
+                    ${op.successful_items} / ${op.total_items}
+                    <span class="text-xs text-gray-400 ml-1">(${calculateProgress(op)}%)</span>
+                </td>
+                <td class="px-6 py-4 text-sm text-slate-600">${new Date(op.created_at).toLocaleString()}</td>
+                <td class="px-6 py-4 space-x-2">
+                    <button onclick="viewOpDetails(${op.id})" class="text-blue-600 hover:text-blue-800 font-medium text-sm">Details</button>
+                    <button onclick="deleteOperation(${op.id})" class="text-red-600 hover:text-red-800 font-medium text-sm">Delete</button>
+                </td>
+            </tr>
+        `).join('');
+        
+        // Show pagination if needed
+        const totalPages = Math.ceil(ops.length / logsPerPage);
+        const pagination = document.getElementById('logsPagination');
+        
+        if (totalPages > 1) {
+            pagination.classList.remove('hidden');
+            document.getElementById('logsPageInfo').textContent = `Page ${logsCurrentPage} of ${totalPages}`;
+        } else {
+            pagination.classList.add('hidden');
+        }
+    }
+
+    function formatOpType(type) {
+        return type.replace(/_/g, ' ');
+    }
+
+    function getStatusColor(status) {
+        const colors = {
+            'PENDING': 'bg-yellow-100 text-yellow-700',
+            'PROCESSING': 'bg-blue-100 text-blue-700',
+            'COMPLETED': 'bg-green-100 text-green-700',
+            'FAILED': 'bg-red-100 text-red-700',
+            'PARTIALLY_COMPLETED': 'bg-orange-100 text-orange-700'
+        };
+        return colors[status] || 'bg-gray-100 text-gray-700';
+    }
+
+    function calculateProgress(op) {
+        if (!op.total_items) return 0;
+        return Math.round((op.successful_items / op.total_items) * 100);
+    }
+
+    async function deleteOperation(operationId) {
+        if (!confirm('Are you sure you want to delete this operation? This action cannot be undone.')) {
+            return;
+        }
+
+        try {
+            const token = localStorage.getItem('access_token');
+            const response = await fetch(`/api/bulk/operations/${operationId}/`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            if (response.ok) {
+                alert('Operation deleted successfully');
+                loadOperations();
+            } else {
+                alert('Failed to delete operation');
+            }
+        } catch (error) {
+            console.error('Error deleting operation:', error);
+            alert('Error deleting operation');
+        }
+    }
+
+    function downloadCSVTemplate() {
+        // CSV Headers - matching UserRegistrationSerializer required fields
+        const headers = [
+            'email',
+            'first_name',
+            'middle_name',
+            'last_name',
+            'age',
+            'birthdate',
+            'phone_number',
+            'address',
+            'barangay',
+            'purok',
+            'voter_id',
+            'national_id',
+            'id_type'
+        ];
+        
+        // Sample data - showing examples for each role
+        const sampleData = [
+            [
+                'juan.delacruz@example.com',
+                'Juan',
+                'Miguel',
+                'Dela Cruz',
+                '35',
+                '1990-05-15',
+                '09171234567',
+                '123 Main Street',
+                'Barangay 1',
+                'Purok A',
+                'V-12345678',
+                'N-87654321',
+                'Voter ID'
+            ],
+            [
+                'maria.santos@example.com',
+                'Maria',
+                'Grace',
+                'Santos',
+                '28',
+                '1997-03-20',
+                '09187654321',
+                '456 Oak Avenue',
+                'Barangay 2',
+                'Purok B',
+                'V-87654321',
+                'N-12345678',
+                'National ID'
+            ],
+            [
+                'pedro.gonzales@example.com',
+                'Pedro',
+                'Antonio',
+                'Gonzales',
+                '42',
+                '1982-11-08',
+                '09156789012',
+                '789 Pine Road',
+                'Barangay 3',
+                'Purok C',
+                'V-55555555',
+                'N-99999999',
+                'Voter ID'
+            ],
+            [
+                'rosa.reyes@example.com',
+                'Rosa',
+                'Felicidad',
+                'Reyes',
+                '31',
+                '1994-07-25',
+                '09143210987',
+                '321 Elm Street',
+                'Barangay 1',
+                'Purok D',
+                'V-44444444',
+                'N-88888888',
+                'National ID'
+            ]
+        ];
+        
+        // Combine headers and data
+        const csvContent = [
+            headers.join(','),
+            ...sampleData.map(row => row.map(cell => `"${cell}"`).join(','))
+        ].join('\n');
+        
+        // Create blob and download
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        
+        link.setAttribute('href', url);
+        link.setAttribute('download', 'citizen_import_template.csv');
+        link.style.visibility = 'hidden';
+        
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    function nextLogsPage() {
+        const logsPerPage = 10;
+        const totalPages = Math.ceil(allOperations.length / logsPerPage);
+        if (logsCurrentPage < totalPages) {
+            logsCurrentPage++;
+            renderLogsTable(allOperations);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    }
+
+    function previousLogsPage() {
+        if (logsCurrentPage > 1) {
+            logsCurrentPage--;
+            renderLogsTable(allOperations);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    }
+
+    document.getElementById('bulkOpForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formData = new FormData(e.target);
+        const type = formData.get('operation_type');
+        
+        if (!type) {
+            alert('Please select an operation type');
+            return;
+        }
+
+        if (type === 'AWARD_POINTS' && selectedCitizens.size === 0) {
+            alert('Please select at least one citizen');
+            return;
+        }
+
+        if (type === 'BULK_APPROVE_REDEMPTIONS' && selectedRedemptions.size === 0) {
+            alert('Please select at least one redemption');
+            return;
+        }
+
+        if (type === 'VERIFY_USERS' && selectedCitizens.size === 0) {
+            alert('Please select at least one user to verify');
+            return;
+        }
+
+        if (type === 'IMPORT_USERS') {
+            const fileInput = document.getElementById('csvFile');
+            if (!fileInput.files || fileInput.files.length === 0) {
+                alert('Please select a CSV file to import');
+                return;
+            }
+            
+            // Use FormData for file upload
+            const uploadData = new FormData();
+            uploadData.append('operation_type', type);
+            uploadData.append('file', fileInput.files[0]);
+            
+            try {
+                const token = localStorage.getItem('access_token');
+                const response = await fetch('/api/bulk/operations/', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: uploadData
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    alert(`✓ CSV file uploaded successfully!\nOperation #${result.id} is pending. Use "Execute Now" to process it.\n\nTotal records: ${result.parameters?.total_rows || 0}`);
+                    e.target.reset();
+                    loadOperations();
+                    document.getElementById('opType').value = '';
+                } else {
+                    const err = await response.json();
+                    alert('Failed to upload CSV: ' + (err.error || err.detail || 'Unknown error'));
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Network error occurred.');
+            }
+            return;
+        }
+
+        // Construct payload based on type for non-file operations
+        let payload = {};
+
+        if (type === 'AWARD_POINTS') {
+            payload = {
+                operation_type: type,
+                points: parseInt(formData.get('points')),
+                reason: formData.get('reason'),
+                user_ids: Array.from(selectedCitizens)
+            };
+        } else if (type === 'BULK_APPROVE_REDEMPTIONS') {
+            payload = {
+                operation_type: type,
+                redemption_ids: Array.from(selectedRedemptions),
+                action: 'approve',
+                notes: document.getElementById('redemptionNotes').value || ''
+            };
+        } else if (type === 'VERIFY_USERS') {
+            payload = {
+                operation_type: type,
+                user_ids: Array.from(selectedCitizens),
+                notes: 'Bulk user verification'
+            };
+        }
+
+        try {
+            const token = localStorage.getItem('access_token');
+            
+            // All non-file operations use the same endpoint
+            const endpoint = '/api/bulk/operations/';
+
+            const response = await fetch(endpoint, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (response.ok) {
+                const result = await response.json();
+                alert(`✓ Operation created successfully!\nOperation #${result.id} is pending. Use "Execute Now" to process it.`);
+                e.target.reset();
+                selectedCitizens.clear();
+                selectedRedemptions.clear();
+                updateSelectedCount();
+                updateSelectedRedemptionsCount();
+                loadOperations();
+                document.getElementById('opType').value = '';
+            } else {
+                const err = await response.json();
+                alert('Failed to execute operation: ' + (err.error || err.detail || 'Unknown error'));
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Network error occurred.');
+        }
+    });
+
+
+    function viewOpDetails(id) {
+        showOperationDetailsModal(id);
+    }
+
+    async function showOperationDetailsModal(operationId) {
+        try {
+            const token = localStorage.getItem('access_token');
+            const response = await fetch(`/api/bulk/operations/${operationId}/`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            if (!response.ok) {
+                alert('Failed to load operation details');
+                return;
+            }
+
+            const operation = await response.json();
+            
+            // Store operation ID for execute button
+            currentOperationId = operation.id;
+            
+            // Populate modal header
+            document.getElementById('modalTitle').textContent = `Operation #${operation.id}`;
+            document.getElementById('modalSubtitle').textContent = formatOpType(operation.operation_type);
+
+            // Populate basic info
+            document.getElementById('detailOpType').innerHTML = `<span class="badge">${formatOpType(operation.operation_type)}</span>`;
+            document.getElementById('detailOpStatus').innerHTML = `<span class="px-3 py-1 rounded-full text-sm font-semibold ${getStatusColor(operation.status)}">${operation.status}</span>`;
+            document.getElementById('detailCreatedAt').textContent = new Date(operation.created_at).toLocaleString();
+            document.getElementById('detailSubmittedBy').textContent = operation.submitted_by_name || 'System';
+            document.getElementById('detailStartedAt').textContent = operation.started_at ? new Date(operation.started_at).toLocaleString() : '-';
+            document.getElementById('detailCompletedAt').textContent = operation.completed_at ? new Date(operation.completed_at).toLocaleString() : '-';
+
+            // Show/hide Execute button based on status
+            const executeBtn = document.getElementById('executeBtn');
+            if (operation.status === 'PENDING') {
+                executeBtn.classList.remove('hidden');
+            } else {
+                executeBtn.classList.add('hidden');
+            }
+
+            // Show progress if in progress or completed
+            const progressSection = document.getElementById('progressSection');
+            if (operation.total_items > 0) {
+                progressSection.classList.remove('hidden');
+                const percentage = Math.round((operation.successful_items / operation.total_items) * 100);
+                document.getElementById('progressBar').style.width = percentage + '%';
+                document.getElementById('progressText').textContent = `${operation.successful_items} / ${operation.total_items} items`;
+                document.getElementById('progressPercent').textContent = percentage + '%';
+            } else {
+                progressSection.classList.add('hidden');
+            }
+
+            // Show parameters
+            const parametersSection = document.getElementById('parametersSection');
+            if (operation.parameters && Object.keys(operation.parameters).length > 0) {
+                parametersSection.classList.remove('hidden');
+                const paramsContent = document.getElementById('parametersContent');
+                paramsContent.innerHTML = Object.entries(operation.parameters)
+                    .map(([key, value]) => {
+                        let displayValue = value;
+                        if (Array.isArray(value)) {
+                            displayValue = `Array with ${value.length} items`;
+                        } else if (typeof value === 'object') {
+                            displayValue = JSON.stringify(value);
+                        }
+                        return `<div class="flex justify-between"><span class="text-gray-700 font-semibold">${key}:</span><span class="text-gray-600">${displayValue}</span></div>`;
+                    }).join('');
+            } else {
+                parametersSection.classList.add('hidden');
+            }
+
+            // Show error if present
+            const errorSection = document.getElementById('errorSection');
+            if (operation.error_message) {
+                errorSection.classList.remove('hidden');
+                document.getElementById('errorMessage').textContent = operation.error_message;
+            } else {
+                errorSection.classList.add('hidden');
+            }
+
+            // Load and show operation logs
+            await loadOperationLogs(operationId);
+
+            // Show modal
+            document.getElementById('detailsModal').classList.remove('hidden');
+        } catch (error) {
+            console.error('Error loading operation details:', error);
+            alert('Failed to load operation details');
+        }
+    }
+
+    async function loadOperationLogs(operationId) {
+        try {
+            const token = localStorage.getItem('access_token');
+            const response = await fetch(`/api/bulk/logs/by_operation/?bulk_operation_id=${operationId}`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            if (!response.ok) {
+                document.getElementById('logsSection').classList.add('hidden');
+                return;
+            }
+
+            const logs = await response.json();
+
+            if (logs && logs.length > 0) {
+                document.getElementById('logsSection').classList.remove('hidden');
+                const logsTableContent = document.getElementById('logsTableContent');
+                logsTableContent.innerHTML = logs.map(log => `
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-4 py-3 text-gray-900 font-medium">${log.item_identifier || log.item_id}</td>
+                        <td class="px-4 py-3">
+                            <span class="px-2 py-1 rounded text-xs font-semibold ${log.result === 'SUCCESS' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">
+                                ${log.result}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3 text-gray-600 text-sm">${log.message || '-'}</td>
+                    </tr>
+                `).join('');
+            } else {
+                document.getElementById('logsSection').classList.add('hidden');
+            }
+        } catch (error) {
+            console.error('Error loading operation logs:', error);
+            document.getElementById('logsSection').classList.add('hidden');
+        }
+    }
+
+    function closeDetailsModal() {
+        document.getElementById('detailsModal').classList.add('hidden');
+    }
+
+    async function executeOperationNow() {
+        if (!currentOperationId) {
+            alert('No operation selected');
+            return;
+        }
+
+        // Disable button during execution
+        const executeBtn = document.getElementById('executeBtn');
+        const originalText = executeBtn.innerHTML;
+        executeBtn.disabled = true;
+        executeBtn.innerHTML = '<i class="bi bi-hourglass-split animate-spin"></i> Executing...';
+
+        try {
+            const token = localStorage.getItem('access_token');
+            const response = await fetch(`/api/bulk/operations/${currentOperationId}/execute/`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                alert('Failed to execute operation: ' + (error.error || error.detail || 'Unknown error'));
+                executeBtn.disabled = false;
+                executeBtn.innerHTML = originalText;
+                return;
+            }
+
+            const result = await response.json();
+            
+            // Update the modal with new status
+            await showOperationDetailsModal(currentOperationId);
+            
+            alert('✓ Operation executed successfully!');
+        } catch (error) {
+            console.error('Error executing operation:', error);
+            alert('Failed to execute operation: ' + error.message);
+            executeBtn.disabled = false;
+            executeBtn.innerHTML = originalText;
+        }
+    }
+
+    // Close modal when clicking outside
+    document.getElementById('detailsModal')?.addEventListener('click', function(e) {
+        if (e.target === this) {
+            closeDetailsModal();
+        }
+    });
+</script>
+{% endblock %}

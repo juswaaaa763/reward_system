@@ -1,0 +1,275 @@
+{% extends 'base_citizen.html' %}
+{% block title %}Events - Citizen{% endblock %}
+
+{% block content %}
+<div class="p-4 bg-light min-vh-100">
+    <!-- Enhanced Header -->
+    <div class="mb-5" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%); border-radius: 1.5rem; padding: 3rem 2rem; color: white; position: relative; overflow: hidden;">
+        <div style="position: absolute; top: -50px; right: -50px; width: 200px; height: 200px; background: rgba(255,255,255,0.1); border-radius: 50%; filter: blur(40px);"></div>
+        <div class="position-relative z-1">
+            <h1 class="mb-2 fw-bold" style="font-size: 2.5rem;">📅 Available Events</h1>
+            <p class="mb-0 fs-6" style="opacity: 0.95;">Discover and attend events to earn points and build your community impact</p>
+        </div>
+    </div>
+
+    <!-- Enhanced Filters -->
+    <div class="card border-0 shadow-lg mb-5" style="border-radius: 1.5rem; overflow: hidden;">
+        <div class="card-body p-4">
+            <div class="row g-3 align-items-end">
+                <div class="col-lg-6">
+                    <label class="form-label fw-bold mb-2">🔍 Filter by Status</label>
+                    <select class="form-select" id="filterStatus" style="border-radius: 0.75rem; border: 2px solid #e5e7eb; padding: 0.65rem 1rem; transition: all 0.3s ease;">
+                        <option value="">🌐 All Events</option>
+                        <option value="UPCOMING" selected>⏰ Upcoming</option>
+                        <option value="ONGOING">🔴 Ongoing</option>
+                        <option value="PAST">✅ Past Events</option>
+                    </select>
+                </div>
+                <div class="col-lg-6">
+                    <button class="btn w-100" onclick="loadEvents()" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 0.75rem; padding: 0.75rem 1.5rem; font-weight: 600; transition: transform 0.3s ease, box-shadow 0.3s ease;">
+                        <i class="bi bi-search"></i> Search Events
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Events List -->
+    <div id="eventsList">
+        <div class="text-center py-5">
+            <div class="spinner-border text-primary"></div>
+            <p class="mt-3 text-muted">Loading events...</p>
+        </div>
+    </div>
+</div>
+
+<!-- Enhanced Event Detail Modal -->
+<div class="modal fade" id="eventModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 1.5rem;">
+            <div class="modal-header bg-transparent border-bottom-0 p-4">
+                <h5 class="modal-title fw-bold" id="modalTitle" style="font-size: 1.5rem;">Event Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4" id="modalBody" style="max-height: 70vh; overflow-y: auto;"></div>
+            <div class="modal-footer border-top p-4">
+                <button type="button" class="btn btn-secondary rounded-pill" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Helper functions
+function formatDate(dateString) {
+    if (!dateString) return 'N/A';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', { 
+        year: 'numeric', 
+        month: 'short', 
+        day: 'numeric'
+    });
+}
+
+function formatTime(timeString) {
+    if (!timeString) return 'N/A';
+    // Assuming timeString is HH:MM:SS
+    const [hours, minutes] = timeString.split(':');
+    const date = new Date();
+    date.setHours(hours);
+    date.setMinutes(minutes);
+    return date.toLocaleTimeString('en-US', { 
+        hour: 'numeric', 
+        minute: '2-digit',
+        hour12: true 
+    });
+}
+
+function showLoading(show) {
+    const container = document.getElementById('eventsList');
+    if (show) {
+        // Only show loading if container is empty or we want to replace content
+        // For now, we'll just let the innerHTML replacement handle it
+    }
+}
+
+async function loadEvents() {
+    const container = document.getElementById('eventsList');
+    const status = document.getElementById('filterStatus').value;
+    
+    const params = { is_active: 'true' };
+    if (status) params.status = status;
+    
+    container.innerHTML = `
+        <div class="text-center py-5">
+            <div class="spinner-border text-primary"></div>
+            <p class="mt-2">Loading events...</p>
+        </div>
+    `;
+    
+    try {
+        const result = await EventsAPI.getAll(params);
+        
+        if (result.ok && result.data.results.length > 0) {
+            container.innerHTML = `
+                <div class="row g-4">
+                    ${result.data.results.map(event => {
+                        const statusColor = event.status === 'UPCOMING' ? '#667eea' : event.status === 'ONGOING' ? '#10b981' : event.status === 'PAST' ? '#6b7280' : '#ef4444';
+                        const statusBg = event.status === 'UPCOMING' ? 'rgba(102, 126, 234, 0.1)' : event.status === 'ONGOING' ? 'rgba(16, 185, 129, 0.1)' : event.status === 'PAST' ? 'rgba(107, 114, 128, 0.1)' : 'rgba(239, 68, 68, 0.1)';
+                        const statusIcon = event.status === 'UPCOMING' ? '⏰' : event.status === 'ONGOING' ? '🔴' : event.status === 'PAST' ? '✅' : '❌';
+                        return `
+                            <div class="col-lg-6">
+                                <div class="card event-card border-0 shadow-lg h-100" style="border-radius: 1.5rem; overflow: hidden; transition: transform 0.3s ease, box-shadow 0.3s ease;">
+                                    <!-- Status Bar -->
+                                    <div style="background: ${statusBg}; border-left: 4px solid ${statusColor}; padding: 0.75rem 1.25rem;">
+                                        <span class="fw-bold" style="color: ${statusColor};">${statusIcon} ${event.status}</span>
+                                    </div>
+                                    
+                                    <div class="card-body p-4">
+                                        <h5 class="card-title mb-2 fw-bold" style="font-size: 1.25rem;">${event.title}</h5>
+                                        <p class="card-text text-muted mb-3" style="font-size: 0.95rem;">${event.description}</p>
+                                        
+                                        <div class="mb-3" style="border-top: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; padding: 1rem 0;">
+                                            <div class="mb-2">
+                                                <i class="bi bi-calendar-event" style="color: #667eea; margin-right: 0.5rem;"></i>
+                                                <strong>${formatDate(event.event_date)}</strong>
+                                            </div>
+                                            <div class="mb-2">
+                                                <i class="bi bi-clock-history" style="color: #667eea; margin-right: 0.5rem;"></i>
+                                                ${formatTime(event.start_time)} - ${formatTime(event.end_time)}
+                                            </div>
+                                            <div>
+                                                <i class="bi bi-geo-alt" style="color: #667eea; margin-right: 0.5rem;"></i>
+                                                ${event.location}
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="row g-2 mb-4">
+                                            <div class="col-6">
+                                                <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 0.75rem; border-radius: 0.75rem; text-align: center;">
+                                                    <div style="font-weight: 700; font-size: 1.25rem;">${event.reward_points}</div>
+                                                    <small>Points</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-6">
+                                                <div style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; padding: 0.75rem; border-radius: 0.75rem; text-align: center;">
+                                                    <div style="font-weight: 700; font-size: 1.25rem;">${event.total_attendees}</div>
+                                                    <small>Joined</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <button class="btn w-100" onclick="viewEvent(${event.id})" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 0.75rem; padding: 0.75rem 1.5rem; font-weight: 600; transition: transform 0.3s ease;">
+                                            <i class="bi bi-arrow-right"></i> View Details
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        } else {
+            container.innerHTML = `
+                <div class="text-center py-5">
+                    <div style="font-size: 4rem; margin-bottom: 1rem; opacity: 0.5;">🎭</div>
+                    <p class="mt-3 text-muted fw-5">No events available</p>
+                    <p class="text-muted small">Check back soon for upcoming community events!</p>
+                </div>
+            `;
+        }
+    } catch (error) {
+        container.innerHTML = '<div class="alert alert-danger">Error loading events</div>';
+    }
+}
+
+function getBadgeClass(status) {
+    // Function no longer needed, but keeping for backward compatibility
+    return 'bg-secondary';
+}
+
+async function viewEvent(eventId) {
+    try {
+        const result = await EventsAPI.getById(eventId);
+        if (result.ok) {
+            const event = result.data;
+            
+            document.getElementById('modalTitle').textContent = event.title;
+            
+            const statusColor = event.status === 'UPCOMING' ? '#667eea' : event.status === 'ONGOING' ? '#10b981' : event.status === 'PAST' ? '#6b7280' : '#ef4444';
+            const statusBg = event.status === 'UPCOMING' ? 'rgba(102, 126, 234, 0.1)' : event.status === 'ONGOING' ? 'rgba(16, 185, 129, 0.1)' : event.status === 'PAST' ? 'rgba(107, 114, 128, 0.1)' : 'rgba(239, 68, 68, 0.1)';
+            const statusIcon = event.status === 'UPCOMING' ? '⏰' : event.status === 'ONGOING' ? '🔴' : event.status === 'PAST' ? '✅' : '❌';
+            
+            document.getElementById('modalBody').innerHTML = `
+                <div style="background: ${statusBg}; border-left: 4px solid ${statusColor}; padding: 1rem; border-radius: 0.75rem; margin-bottom: 1.5rem;">
+                    <span class="fw-bold" style="color: ${statusColor}; font-size: 1.05rem;">${statusIcon} ${event.status}</span>
+                </div>
+                
+                <div class="mb-4">
+                    <h6 class="mb-3 fw-bold" style="color: #333; font-size: 1.1rem;">📋 About This Event</h6>
+                    <p class="text-muted mb-0" style="line-height: 1.6;">${event.description}</p>
+                </div>
+                
+                <div style="background: #f9fafb; padding: 1.5rem; border-radius: 1rem; margin-bottom: 1.5rem;">
+                    <h6 class="mb-3 fw-bold;">📍 Event Details</h6>
+                    <div class="mb-2">
+                        <small style="color: #667eea; font-weight: 600;"><i class="bi bi-calendar-event"></i> DATE</small><br>
+                        <strong>${formatDate(event.event_date)}</strong>
+                    </div>
+                    <div class="mb-2">
+                        <small style="color: #667eea; font-weight: 600;"><i class="bi bi-clock"></i> TIME</small><br>
+                        <strong>${formatTime(event.start_time)} - ${formatTime(event.end_time)}</strong>
+                    </div>
+                    <div>
+                        <small style="color: #667eea; font-weight: 600;"><i class="bi bi-geo-alt"></i> LOCATION</small><br>
+                        <strong>${event.location}</strong>
+                    </div>
+                </div>
+                
+                <div class="row g-3 mb-4">
+                    <div class="col-6">
+                        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 1rem; border-radius: 1rem; text-align: center;">
+                            <div style="font-weight: 700; font-size: 1.5rem;">${event.reward_points}</div>
+                            <small>Points Reward</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; padding: 1rem; border-radius: 1rem; text-align: center;">
+                            <div style="font-weight: 700; font-size: 1.5rem;">${event.total_attendees}</div>
+                            <small>People Joined</small>
+                        </div>
+                    </div>
+                </div>
+                
+                ${event.status === 'UPCOMING' || event.status === 'ONGOING' ? `
+                    <div style="background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 100%); border-left: 4px solid #3b82f6; padding: 1rem; border-radius: 0.75rem;">
+                        <h6 class="mb-2 fw-bold" style="color: #3b82f6;">ℹ️ How to Participate</h6>
+                        <p class="mb-1 text-muted small">1. Attend the event in person</p>
+                        <p class="mb-1 text-muted small">2. Look for the QR code at the event venue</p>
+                        <p class="mb-0 text-muted small">3. Scan it with your device to confirm attendance</p>
+                        <p class="mb-0 mt-2" style="color: #10b981; font-weight: 600;">✓ Earn ${event.reward_points} points automatically!</p>
+                    </div>
+                ` : ''}
+                
+                ${event.status === 'PAST' ? `
+                    <div style="background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%); border-left: 4px solid #6b7280; padding: 1rem; border-radius: 0.75rem;">
+                        <h6 class="mb-2 fw-bold" style="color: #6b7280;">⏱️ Event Ended</h6>
+                        <p class="mb-0 text-muted small">This event has already concluded. Check your attendance history to see your earned points.</p>
+                    </div>
+                ` : ''}
+            `;
+            
+            const modal = new bootstrap.Modal(document.getElementById('eventModal'));
+            modal.show();
+        }
+    } catch (error) {
+        console.error(error);
+        // showToast('Error loading event details', 'error');
+    }
+}
+
+document.addEventListener('DOMContentLoaded', loadEvents);
+</script>
+{% endblock %}

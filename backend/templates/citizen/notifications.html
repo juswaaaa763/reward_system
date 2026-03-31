@@ -1,0 +1,569 @@
+{% extends 'base_citizen.html' %}
+{% load static %}
+{% block title %}Notifications - Citizen{% endblock %}
+
+{% block content %}
+<div class="p-4 bg-light min-vh-100">
+    <!-- Enhanced Header -->
+    <div class="mb-5" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%); border-radius: 1.5rem; padding: 3rem 2rem; color: white; position: relative; overflow: hidden;">
+        <div style="position: absolute; top: -50px; right: -50px; width: 200px; height: 200px; background: rgba(255,255,255,0.1); border-radius: 50%; filter: blur(40px);"></div>
+        <div class="d-flex justify-content-between align-items-center position-relative z-1">
+            <div>
+                <h1 class="mb-2 fw-bold" style="font-size: 2.5rem;">🔔 Notifications</h1>
+                <p class="mb-0 fs-6" style="opacity: 0.95;">Manage your notifications and preferences</p>
+            </div>
+            <div>
+                <span class="badge" id="unreadCount" style="background: rgba(255,255,255,0.3); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.5); padding: 0.75rem 1.25rem; border-radius: 2rem; font-size: 1rem; font-weight: 600;">0 Unread</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Enhanced Tabs -->
+    <div class="card border-0 shadow-lg mb-5" style="border-radius: 1.5rem; overflow: hidden;">
+        <div style="background: linear-gradient(135deg, #f5f7fa 0%, #fafbfc 100%); padding: 1.5rem; border-bottom: 1px solid #e5e7eb;">
+            <h5 class="mb-0 fw-bold">📋 Select a Tab</h5>
+        </div>
+        <div class="card-body p-4">
+            <ul class="nav nav-tabs border-0" id="notificationTabs" role="tablist" style="gap: 1rem;">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="history-tab" data-bs-toggle="tab"
+                            data-bs-target="#history" type="button" role="tab" style="border-radius: 0.75rem; border: 2px solid transparent; padding: 0.75rem 1.5rem; font-weight: 600; transition: all 0.3s ease;">
+                        📬 Notification History
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="preferences-tab" data-bs-toggle="tab"
+                            data-bs-target="#preferences" type="button" role="tab" style="border-radius: 0.75rem; border: 2px solid transparent; padding: 0.75rem 1.5rem; font-weight: 600; transition: all 0.3s ease;">
+                        ⚙️ Preferences
+                    </button>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Tab Content -->
+    <div class="tab-content">
+        <!-- Notification History Tab -->
+        <div class="tab-pane fade show active" id="history" role="tabpanel">
+            <!-- Filter Controls -->
+            <div class="card border-0 shadow-lg mb-4" style="border-radius: 1.5rem; overflow: hidden;">
+                <div style="background: linear-gradient(135deg, #f5f7fa 0%, #fafbfc 100%); padding: 1.5rem; border-bottom: 1px solid #e5e7eb;">
+                    <h5 class="mb-0 fw-bold">🔍 Filter Notifications</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-600" style="font-weight: 600;">📌 Status</label>
+                            <select class="form-select" id="filterStatus" style="border-radius: 0.75rem; border: 2px solid #e5e7eb;">
+                                <option value="">All Notifications</option>
+                                <option value="unread">Unread Only</option>
+                                <option value="read">Read Only</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-600" style="font-weight: 600;">🏷️ Type</label>
+                            <select class="form-select" id="filterType" style="border-radius: 0.75rem; border: 2px solid #e5e7eb;">
+                                <option value="">All Types</option>
+                                <option value="EVENT_REMINDER">📅 Event Reminders</option>
+                                <option value="POINTS_AWARDED">⭐ Points Awarded</option>
+                                <option value="REDEMPTION_APPROVED">✅ Redemption Approved</option>
+                                <option value="REDEMPTION_REJECTED">❌ Redemption Rejected</option>
+                                <option value="NEW_ITEM">🎁 New Items</option>
+                                <option value="GENERAL">📢 General</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <button class="btn w-100" onclick="loadNotifications()" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 0.75rem; font-weight: 600;">
+                                🔎 Apply Filters
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="d-flex gap-2 mb-4" style="flex-wrap: wrap;">
+                <button class="btn" onclick="markAllAsRead()" style="background: #f0f9ff; color: #0c4a6e; border: 2px solid #93c5fd; border-radius: 0.75rem; font-weight: 600;">
+                    ✓ Mark All as Read
+                </button>
+                <button class="btn" onclick="clearAllNotifications()" style="background: #fef2f2; color: #991b1b; border: 2px solid #fecaca; border-radius: 0.75rem; font-weight: 600;">
+                    🗑️ Clear All
+                </button>
+            </div>
+
+            <!-- Notifications List -->
+            <div id="notificationsList">
+                <div class="text-center py-5">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Preferences Tab -->
+        <div class="tab-pane fade" id="preferences" role="tabpanel">
+            <div class="card border-0 shadow-lg" style="border-radius: 1.5rem; overflow: hidden;">
+                <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 2rem;">
+                    <h5 class="mb-1 fw-bold">⚙️ Notification Preferences</h5>
+                    <p class="mb-0" style="opacity: 0.95;">Choose which notifications you want to receive</p>
+                </div>
+                <div class="card-body p-4">
+                    <form id="preferencesForm">
+                        <!-- Event Notifications -->
+                        <div class="mb-4" style="padding: 1.5rem; background: #f9fafb; border-radius: 1rem;">
+                            <h6 class="mb-3 fw-bold" style="color: #667eea;">📅 Event Notifications</h6>
+                            <div class="form-check form-switch mb-3">
+                                <input class="form-check-input" type="checkbox" id="event_reminders" style="width: 3rem; height: 1.5rem;">
+                                <label class="form-check-label" for="event_reminders">
+                                    <strong>Event Reminders</strong>
+                                    <small class="d-block text-muted">Receive reminders before events start</small>
+                                </label>
+                            </div>
+                            <div class="form-check form-switch mb-3">
+                                <input class="form-check-input" type="checkbox" id="event_started" style="width: 3rem; height: 1.5rem;">
+                                <label class="form-check-label" for="event_started">
+                                    <strong>Event Started</strong>
+                                    <small class="d-block text-muted">Get notified when events begin</small>
+                                </label>
+                            </div>
+                            <div class="form-check form-switch mb-0">
+                                <input class="form-check-input" type="checkbox" id="event_updates" style="width: 3rem; height: 1.5rem;">
+                                <label class="form-check-label" for="event_updates">
+                                    <strong>Event Updates</strong>
+                                    <small class="d-block text-muted">Receive updates about event changes</small>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Points Notifications -->
+                        <div class="mb-4" style="padding: 1.5rem; background: #f9fafb; border-radius: 1rem;">
+                            <h6 class="mb-3 fw-bold" style="color: #f59e0b;">⭐ Points Notifications</h6>
+                            <div class="form-check form-switch mb-3">
+                                <input class="form-check-input" type="checkbox" id="points_awarded" style="width: 3rem; height: 1.5rem;">
+                                <label class="form-check-label" for="points_awarded">
+                                    <strong>Points Awarded</strong>
+                                    <small class="d-block text-muted">Get notified when you earn points</small>
+                                </label>
+                            </div>
+                            <div class="form-check form-switch mb-0">
+                                <input class="form-check-input" type="checkbox" id="points_milestones" style="width: 3rem; height: 1.5rem;">
+                                <label class="form-check-label" for="points_milestones">
+                                    <strong>Points Milestones</strong>
+                                    <small class="d-block text-muted">Celebrate when you reach point milestones</small>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Redemption Notifications -->
+                        <div class="mb-4" style="padding: 1.5rem; background: #f9fafb; border-radius: 1rem;">
+                            <h6 class="mb-3 fw-bold" style="color: #10b981;">📋 Redemption Notifications</h6>
+                            <div class="form-check form-switch mb-0">
+                                <input class="form-check-input" type="checkbox" id="redemption_updates" style="width: 3rem; height: 1.5rem;">
+                                <label class="form-check-label" for="redemption_updates">
+                                    <strong>Redemption Updates</strong>
+                                    <small class="d-block text-muted">Track your redemption request status</small>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Rewards Notifications -->
+                        <div class="mb-4" style="padding: 1.5rem; background: #f9fafb; border-radius: 1rem;">
+                            <h6 class="mb-3 fw-bold" style="color: #ec4899;">🎁 Rewards Notifications</h6>
+                            <div class="form-check form-switch mb-3">
+                                <input class="form-check-input" type="checkbox" id="new_items" style="width: 3rem; height: 1.5rem;">
+                                <label class="form-check-label" for="new_items">
+                                    <strong>New Items Available</strong>
+                                    <small class="d-block text-muted">Be the first to know about new rewards</small>
+                                </label>
+                            </div>
+                            <div class="form-check form-switch mb-0">
+                                <input class="form-check-input" type="checkbox" id="item_back_in_stock" style="width: 3rem; height: 1.5rem;">
+                                <label class="form-check-label" for="item_back_in_stock">
+                                    <strong>Items Back in Stock</strong>
+                                    <small class="d-block text-muted">Get notified when items are restocked</small>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- General Notifications -->
+                        <div class="mb-4" style="padding: 1.5rem; background: #f9fafb; border-radius: 1rem;">
+                            <h6 class="mb-3 fw-bold" style="color: #3b82f6;">📢 General Notifications</h6>
+                            <div class="form-check form-switch mb-3">
+                                <input class="form-check-input" type="checkbox" id="achievements" style="width: 3rem; height: 1.5rem;">
+                                <label class="form-check-label" for="achievements">
+                                    <strong>Achievements</strong>
+                                    <small class="d-block text-muted">Get notified about your achievements</small>
+                                </label>
+                            </div>
+                            <div class="form-check form-switch mb-0">
+                                <input class="form-check-input" type="checkbox" id="general_announcements" style="width: 3rem; height: 1.5rem;">
+                                <label class="form-check-label" for="general_announcements">
+                                    <strong>General Announcements</strong>
+                                    <small class="d-block text-muted">Receive important system announcements</small>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Quiet Hours -->
+                        <div class="mb-4" style="padding: 1.5rem; background: #f9fafb; border-radius: 1rem;">
+                            <h6 class="mb-3 fw-bold" style="color: #6b7280;">🌙 Quiet Hours</h6>
+                            <div class="form-check form-switch mb-3">
+                                <input class="form-check-input" type="checkbox" id="quiet_hours_enabled" style="width: 3rem; height: 1.5rem;">
+                                <label class="form-check-label" for="quiet_hours_enabled">
+                                    <strong>Enable Quiet Hours</strong>
+                                    <small class="d-block text-muted">Pause notifications during specific hours</small>
+                                </label>
+                            </div>
+                            <div id="quietHoursSettings" style="display: none; padding-top: 1rem;">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label fw-600" style="font-weight: 600;">Start Time</label>
+                                        <input type="time" class="form-control" id="quiet_hours_start" style="border-radius: 0.75rem; border: 2px solid #e5e7eb;">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label fw-600" style="font-weight: 600;">End Time</label>
+                                        <input type="time" class="form-control" id="quiet_hours_end" style="border-radius: 0.75rem; border: 2px solid #e5e7eb;">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 0.75rem; padding: 0.75rem; font-weight: 600;">
+                                ✓ Save Preferences
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Notification Detail Modal -->
+<div class="modal fade" id="notificationDetailModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content border-0" style="border-radius: 1.5rem;">
+            <div class="modal-header border-bottom-0 p-4" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 1.5rem 1.5rem 0 0;">
+                <h5 class="modal-title fw-bold" id="notificationTitle">Notification</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4" id="notificationBody" style="color: #374151; line-height: 1.6;">
+            </div>
+            <div class="modal-footer border-top-0 p-4">
+                <button type="button" class="btn" style="background: #e5e7eb; color: #374151; border: none; border-radius: 0.75rem; font-weight: 600;" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const API_BASE = '/api';
+    let currentNotifications = [];
+    let currentPreferences = {};
+
+    // Toast notification helper
+    function showToast(message, type = 'success') {
+        const toastHtml = `
+            <div class="toast align-items-center text-white bg-${type} border-0" role="alert">
+                <div class="d-flex">
+                    <div class="toast-body">${message}</div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                </div>
+            </div>
+        `;
+        const toastContainer = document.getElementById('toastContainer') || createToastContainer();
+        toastContainer.insertAdjacentHTML('beforeend', toastHtml);
+        const toastElement = toastContainer.lastElementChild;
+        const toast = new bootstrap.Toast(toastElement);
+        toast.show();
+        toastElement.addEventListener('hidden.bs.toast', () => toastElement.remove());
+    }
+
+    function createToastContainer() {
+        const container = document.createElement('div');
+        container.id = 'toastContainer';
+        container.className = 'toast-container position-fixed bottom-0 end-0 p-3';
+        document.body.appendChild(container);
+        return container;
+    }
+
+    // API Helper
+    async function apiCall(url, options = {}) {
+        const accessToken = localStorage.getItem('access_token');
+        const defaultOptions = {
+            headers: {
+                'Authorization': `Bearer ${accessToken}`,
+                'Content-Type': 'application/json'
+            }
+        };
+
+        const response = await fetch(url, { ...defaultOptions, ...options });
+
+        if (response.status === 401) {
+            localStorage.removeItem('access_token');
+            localStorage.removeItem('user');
+            window.location.href = '/register/';
+            return null;
+        }
+
+        return response;
+    }
+
+    // Load notifications
+    async function loadNotifications() {
+        const status = document.getElementById('filterStatus').value;
+        const type = document.getElementById('filterType').value;
+
+        let url = `${API_BASE}/notifications/`;
+        const params = new URLSearchParams();
+
+        if (status === 'unread') params.append('is_read', 'false');
+        if (status === 'read') params.append('is_read', 'true');
+        if (type) params.append('type', type);
+
+        if (params.toString()) url += `?${params.toString()}`;
+
+        const response = await apiCall(url);
+        if (!response || !response.ok) {
+            document.getElementById('notificationsList').innerHTML =
+                '<div class="alert alert-danger">Error loading notifications</div>';
+            return;
+        }
+
+        const data = await response.json();
+        currentNotifications = data.results || data;
+        renderNotifications();
+        loadUnreadCount();
+    }
+
+    // Render notifications
+    function renderNotifications() {
+        const container = document.getElementById('notificationsList');
+
+        if (currentNotifications.length === 0) {
+            container.innerHTML = `
+                <div class="text-center py-5">
+                    <i class="bi bi-bell-slash" style="font-size: 3rem; color: #6c757d;"></i>
+                    <p class="text-muted mt-3">No notifications found</p>
+                </div>
+            `;
+            return;
+        }
+
+        container.innerHTML = currentNotifications.map(notification => {
+            const typeIcons = {
+                'EVENT_REMINDER': '📅',
+                'POINTS_AWARDED': '⭐',
+                'REDEMPTION_APPROVED': '✅',
+                'REDEMPTION_REJECTED': '❌',
+                'NEW_ITEM': '🎁',
+                'GENERAL': '📢'
+            };
+
+            const emoji = typeIcons[notification.notification_type] || '🔔';
+            const bgColor = notification.is_read ? '#f9fafb' : 'white';
+            const borderColor = notification.is_read ? '#e5e7eb' : '#667eea';
+            const borderWidth = notification.is_read ? '1px' : '2px';
+
+            return `
+                <div class="card mb-3 border-0" style="background: ${bgColor}; border: ${borderWidth} solid ${borderColor}; border-radius: 1rem; cursor: pointer; transition: all 0.3s ease;" onclick="viewNotification(${notification.id})">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-start">
+                            <div class="flex-shrink-0 me-3" style="font-size: 1.5rem;">
+                                ${emoji}
+                            </div>
+                            <div class="flex-grow-1">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h6 class="mb-0 fw-bold" style="color: #1f2937;">
+                                        ${notification.title}
+                                        ${!notification.is_read ? '<span class="badge" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; margin-left: 0.5rem; padding: 0.3rem 0.7rem; border-radius: 0.4rem; font-weight: 600; font-size: 0.75rem;">New</span>' : ''}
+                                    </h6>
+                                    <small class="text-muted" style="white-space: nowrap; margin-left: 1rem;">${formatDate(notification.created_at)}</small>
+                                </div>
+                                <p class="mb-2 text-muted" style="font-size: 0.95rem;">${truncate(notification.body, 100)}</p>
+                                <small>
+                                    <span class="badge" style="background: #f3f4f6; color: #374151; padding: 0.4rem 0.8rem; border-radius: 0.4rem; font-weight: 600;">${formatNotificationType(notification.notification_type)}</span>
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    // View notification detail
+    async function viewNotification(id) {
+        const notification = currentNotifications.find(n => n.id === id);
+        if (!notification) return;
+
+        document.getElementById('notificationTitle').textContent = notification.title;
+        document.getElementById('notificationBody').innerHTML = `
+            <p>${notification.body}</p>
+            <hr>
+            <small class="text-muted">
+                <strong>Type:</strong> ${formatNotificationType(notification.notification_type)}<br>
+                <strong>Received:</strong> ${formatDate(notification.created_at)}
+            </small>
+        `;
+
+        const modal = new bootstrap.Modal(document.getElementById('notificationDetailModal'));
+        modal.show();
+
+        // Mark as read
+        if (!notification.is_read) {
+            await apiCall(`${API_BASE}/notifications/${id}/mark_read/`, { method: 'POST' });
+            await loadNotifications();
+        }
+    }
+
+    // Mark all as read
+    async function markAllAsRead() {
+        if (!confirm('Mark all notifications as read?')) return;
+
+        const response = await apiCall(`${API_BASE}/notifications/mark_all_read/`, {
+            method: 'POST'
+        });
+
+        if (response && response.ok) {
+            showToast('All notifications marked as read', 'success');
+            await loadNotifications();
+        }
+    }
+
+    // Clear all notifications
+    async function clearAllNotifications() {
+        if (!confirm('Are you sure you want to delete all notifications? This cannot be undone.')) return;
+
+        const response = await apiCall(`${API_BASE}/notifications/clear_all/`, {
+            method: 'DELETE'
+        });
+
+        if (response && response.ok) {
+            showToast('All notifications cleared', 'success');
+            await loadNotifications();
+        }
+    }
+
+    // Load unread count
+    async function loadUnreadCount() {
+        const response = await apiCall(`${API_BASE}/notifications/unread_count/`);
+        if (response && response.ok) {
+            const data = await response.json();
+            document.getElementById('unreadCount').textContent =
+                `${data.count} Unread`;
+        }
+    }
+
+    // Load preferences
+    async function loadPreferences() {
+        const response = await apiCall(`${API_BASE}/preferences/my_preferences/`);
+        if (!response || !response.ok) return;
+
+        const prefs = await response.json();
+        currentPreferences = prefs;
+
+        // Populate form
+        const fields = [
+            'event_reminders', 'event_started', 'event_updates',
+            'points_awarded', 'points_milestones', 'redemption_updates',
+            'new_items', 'item_back_in_stock', 'achievements', 'general_announcements',
+            'quiet_hours_enabled'
+        ];
+
+        fields.forEach(field => {
+            const element = document.getElementById(field);
+            if (element && prefs[field] !== undefined) {
+                element.checked = prefs[field];
+            }
+        });
+
+        if (prefs.quiet_hours_start) {
+            document.getElementById('quiet_hours_start').value = prefs.quiet_hours_start;
+        }
+        if (prefs.quiet_hours_end) {
+            document.getElementById('quiet_hours_end').value = prefs.quiet_hours_end;
+        }
+
+        // Show/hide quiet hours settings
+        toggleQuietHours();
+    }
+
+    // Save preferences
+    document.getElementById('preferencesForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const formData = {
+            event_reminders: document.getElementById('event_reminders').checked,
+            event_started: document.getElementById('event_started').checked,
+            event_updates: document.getElementById('event_updates').checked,
+            points_awarded: document.getElementById('points_awarded').checked,
+            points_milestones: document.getElementById('points_milestones').checked,
+            redemption_updates: document.getElementById('redemption_updates').checked,
+            new_items: document.getElementById('new_items').checked,
+            item_back_in_stock: document.getElementById('item_back_in_stock').checked,
+            achievements: document.getElementById('achievements').checked,
+            general_announcements: document.getElementById('general_announcements').checked,
+            quiet_hours_enabled: document.getElementById('quiet_hours_enabled').checked,
+            quiet_hours_start: document.getElementById('quiet_hours_start').value || null,
+            quiet_hours_end: document.getElementById('quiet_hours_end').value || null
+        };
+
+        const response = await apiCall(`${API_BASE}/preferences/update_preferences/`, {
+            method: 'PUT',
+            body: JSON.stringify(formData)
+        });
+
+        if (response && response.ok) {
+            showToast('Preferences saved successfully!', 'success');
+        } else {
+            showToast('Error saving preferences', 'danger');
+        }
+    });
+
+    // Toggle quiet hours settings
+    document.getElementById('quiet_hours_enabled').addEventListener('change', toggleQuietHours);
+
+    function toggleQuietHours() {
+        const enabled = document.getElementById('quiet_hours_enabled').checked;
+        document.getElementById('quietHoursSettings').style.display = enabled ? 'block' : 'none';
+    }
+
+    // Helper functions
+    function formatDate(dateString) {
+        const date = new Date(dateString);
+        const now = new Date();
+        const diff = now - date;
+        const hours = Math.floor(diff / 3600000);
+        const days = Math.floor(diff / 86400000);
+
+        if (hours < 1) return 'Just now';
+        if (hours < 24) return `${hours}h ago`;
+        if (days < 7) return `${days}d ago`;
+
+        return date.toLocaleDateString();
+    }
+
+    function formatNotificationType(type) {
+        return type.replace(/_/g, ' ').toLowerCase()
+            .split(' ')
+            .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+            .join(' ');
+    }
+
+    function truncate(str, maxLength) {
+        if (str.length <= maxLength) return str;
+        return str.substring(0, maxLength) + '...';
+    }
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', async () => {
+        await loadNotifications();
+        await loadPreferences();
+    });
+</script>
+{% endblock %}

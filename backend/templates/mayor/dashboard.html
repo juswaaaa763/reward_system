@@ -1,0 +1,503 @@
+{% extends 'mayor/base.html' %}
+{% load static %}
+
+{% block title %}Mayor's Overview — Community Reward System{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Overlay Loader */
+    .loading-overlay {
+        position: fixed; inset: 0; background: rgba(15,23,42,0.6);
+        display: flex; align-items: center; justify-content: center;
+        z-index: 9999; flex-direction: column; gap: 16px; backdrop-filter: blur(4px);
+    }
+    .spinner {
+        width: 48px; height: 48px; border: 4px solid rgba(255,255,255,0.2);
+        border-top-color: white; border-radius: 50%; animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    
+    /* Modern table styling */
+    .admin-table {
+        width: 100%; border-collapse: separate; border-spacing: 0;
+    }
+    .admin-table th {
+        background: #f8fafc; padding: 12px 16px; text-align: left;
+        font-size: 12px; font-weight: 600; color: #475569;
+        text-transform: uppercase; letter-spacing: 0.05em;
+        border-bottom: 2px solid #e2e8f0;
+    }
+    .admin-table td {
+        padding: 14px 16px; font-size: 14px; color: #334155;
+        border-bottom: 1px solid #f1f5f9; vertical-align: middle;
+    }
+    .admin-table tr:last-child td { border-bottom: none; }
+    .admin-table tr:hover td { background-color: #f8fafc; }
+
+    /* Progress bar */
+    .progress-wrap { background: #f1f5f9; border-radius: 999px; height: 8px; overflow: hidden; }
+    .progress-bar { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #3b82f6, #1d4ed8); }
+    .progress-bar.green { background: linear-gradient(90deg, #10b981, #059669); }
+    .progress-bar.amber { background: linear-gradient(90deg, #f59e0b, #d97706); }
+    .progress-bar.rose { background: linear-gradient(90deg, #f43f5e, #e11d48); }
+
+    /* Badges */
+    .badge { padding: 4px 10px; border-radius: 9999px; font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
+    .badge-green { background-color: #d1fae5; color: #065f46; }
+    .badge-amber { background-color: #fef3c7; color: #92400e; }
+    .badge-rose { background-color: #ffe4e6; color: #9f1239; }
+    .badge-blue { background-color: #dbeafe; color: #1e40af; }
+    .badge-purple { background-color: #f3e8ff; color: #6b21a8; }
+    .badge-gray { background-color: #f1f5f9; color: #475569; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="loadingOverlay" class="loading-overlay">
+    <div class="spinner"></div>
+    <div class="text-white font-medium">Gathering executive overview...</div>
+</div>
+
+<div class="max-w-7xl mx-auto pb-12">
+    <!-- Header -->
+    <div class="mb-8 flex flex-col md:flex-row md:items-end justify-between border-b border-gray-200 pb-5">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900 mb-1">Executive Dashboard</h1>
+            <p class="text-gray-500 text-sm">Last updated: <span id="generatedAt" class="font-medium">—</span></p>
+        </div>
+    </div>
+
+    <!-- -- KEY METRICS -- -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
+        <div class="card-modern p-6 relative overflow-hidden bg-white border-t-4 border-blue-500">
+            <i class="bi bi-people-fill absolute right-4 top-1/2 -translate-y-1/2 text-6xl text-blue-50 opacity-50"></i>
+            <div class="relative z-10">
+                <span class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1 block">Total Citizens</span>
+                <h2 class="text-4xl font-extrabold text-gray-900 mb-2" id="totalCitizens">—</h2>
+                <p class="text-sm text-gray-500"><span id="verifiedCitizens" class="font-semibold text-green-600">—</span> verified &bull; <span id="pendingCitizens">—</span> pending</p>
+            </div>
+        </div>
+
+        <div class="card-modern p-6 relative overflow-hidden bg-white border-t-4 border-green-500">
+            <i class="bi bi-patch-check-fill absolute right-4 top-1/2 -translate-y-1/2 text-6xl text-green-50 opacity-50"></i>
+            <div class="relative z-10">
+                <span class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1 block">Verification Rate</span>
+                <h2 class="text-4xl font-extrabold text-gray-900 mb-2" id="verificationRate">—</h2>
+                <p class="text-sm text-gray-500"><span id="newThisMonth" class="font-semibold text-green-600">—</span> new registrations this month</p>
+            </div>
+        </div>
+
+        <div class="card-modern p-6 relative overflow-hidden bg-white border-t-4 border-yellow-500">
+            <i class="bi bi-calendar-event-fill absolute right-4 top-1/2 -translate-y-1/2 text-6xl text-yellow-50 opacity-50"></i>
+            <div class="relative z-10">
+                <span class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1 block">Total Events</span>
+                <h2 class="text-4xl font-extrabold text-gray-900 mb-2" id="totalEvents">—</h2>
+                <p class="text-sm text-gray-500"><span id="upcomingEvents" class="font-semibold text-yellow-600">—</span> upcoming &bull; <span id="totalAttendances">—</span> total attendances</p>
+            </div>
+        </div>
+
+        <div class="card-modern p-6 relative overflow-hidden bg-white border-t-4 border-pink-500">
+            <i class="bi bi-star-fill absolute right-4 top-1/2 -translate-y-1/2 text-6xl text-pink-50 opacity-50"></i>
+            <div class="relative z-10">
+                <span class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1 block">Points in Circulation</span>
+                <h2 class="text-4xl font-extrabold text-gray-900 mb-2" id="totalPoints">—</h2>
+                <p class="text-sm text-gray-500">Avg <span id="avgPoints" class="font-semibold text-pink-600">—</span> per citizen</p>
+            </div>
+        </div>
+
+        <div class="card-modern p-6 relative overflow-hidden bg-white border-t-4 border-purple-500">
+            <i class="bi bi-gift-fill absolute right-4 top-1/2 -translate-y-1/2 text-6xl text-purple-50 opacity-50"></i>
+            <div class="relative z-10">
+                <span class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1 block">Total Redemptions</span>
+                <h2 class="text-4xl font-extrabold text-gray-900 mb-2" id="totalRedemptions">—</h2>
+                <p class="text-sm text-gray-500"><span id="pendingRedemptions" class="font-semibold text-purple-600">—</span> pending approval</p>
+            </div>
+        </div>
+
+        <div class="card-modern p-6 relative overflow-hidden bg-white border-t-4 border-indigo-500">
+            <i class="bi bi-trophy-fill absolute right-4 top-1/2 -translate-y-1/2 text-6xl text-indigo-50 opacity-50"></i>
+            <div class="relative z-10">
+                <span class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1 block">Achievements Unlocked</span>
+                <h2 class="text-4xl font-extrabold text-gray-900 mb-2" id="totalAchievements">—</h2>
+                <p class="text-sm text-gray-500"><span id="citizensWithAchievements" class="font-semibold text-indigo-600">—</span> citizens have at least one</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- -- CITIZENS SECTION -- -->
+    <div id="section-citizens" class="scroll-mt-20 mb-10">
+        <h3 class="text-xl font-bold text-gray-800 mb-4 pb-2 border-b-2 border-gray-200"><i class="bi bi-people-fill text-blue-600 mr-2"></i>Citizen Overview</h3>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="card-modern bg-white p-5 rounded-xl shadow-sm">
+                <h4 class="font-semibold text-gray-800 mb-4">Registration Status</h4>
+                <div class="h-56 relative w-full">
+                    <canvas id="citizenStatusChart"></canvas>
+                </div>
+            </div>
+            <div class="card-modern bg-white p-5 rounded-xl shadow-sm lg:col-span-2">
+                <h4 class="font-semibold text-gray-800 mb-4">Status Breakdown</h4>
+                <div class="overflow-x-auto">
+                    <table class="admin-table">
+                        <thead>
+                            <tr><th>Status</th><th>Count</th><th>Proportion</th></tr>
+                        </thead>
+                        <tbody id="citizenStatusTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- -- EVENTS SECTION -- -->
+    <div id="section-events" class="scroll-mt-20 mb-10">
+        <h3 class="text-xl font-bold text-gray-800 mb-4 pb-2 border-b-2 border-gray-200"><i class="bi bi-calendar-event-fill text-yellow-500 mr-2"></i>Community Events</h3>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="card-modern bg-white p-5 rounded-xl shadow-sm">
+                <h4 class="font-semibold text-gray-800 mb-4">Event Statistics</h4>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-blue-50 p-4 rounded-xl text-center">
+                        <div class="text-3xl font-extrabold text-blue-600 mb-1" id="eventsThisMonth">—</div>
+                        <div class="text-xs font-semibold text-gray-600 tracking-wide uppercase">This Month</div>
+                    </div>
+                    <div class="bg-green-50 p-4 rounded-xl text-center">
+                        <div class="text-3xl font-extrabold text-green-600 mb-1" id="upcomingEventsCard">—</div>
+                        <div class="text-xs font-semibold text-gray-600 tracking-wide uppercase">Upcoming</div>
+                    </div>
+                    <div class="bg-yellow-50 p-4 rounded-xl text-center">
+                        <div class="text-3xl font-extrabold text-yellow-600 mb-1" id="pastEventsCard">—</div>
+                        <div class="text-xs font-semibold text-gray-600 tracking-wide uppercase">Past Events</div>
+                    </div>
+                    <div class="bg-purple-50 p-4 rounded-xl text-center">
+                        <div class="text-3xl font-extrabold text-purple-600 mb-1" id="totalAttendancesCard">—</div>
+                        <div class="text-xs font-semibold text-gray-600 tracking-wide uppercase">Attendances</div>
+                    </div>
+                </div>
+            </div>
+            <div class="card-modern bg-white p-5 rounded-xl shadow-sm">
+                <h4 class="font-semibold text-gray-800 mb-4">Recent Events (90 days)</h4>
+                <div class="overflow-y-auto max-h-[220px] rounded-lg border border-gray-100">
+                    <table class="admin-table !border-b-0">
+                        <thead class="sticky top-0 bg-gray-50 shadow-sm z-10">
+                            <tr><th>Event</th><th>Date</th><th>Pts</th><th>Attendees</th></tr>
+                        </thead>
+                        <tbody id="recentEventsTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- -- POINTS SECTION -- -->
+    <div id="section-points" class="scroll-mt-20 mb-10">
+        <h3 class="text-xl font-bold text-gray-800 mb-4 pb-2 border-b-2 border-gray-200"><i class="bi bi-star-fill text-yellow-400 mr-2"></i>Points Economy</h3>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="card-modern bg-white p-5 rounded-xl shadow-sm">
+                <h4 class="font-semibold text-gray-800 mb-4">Top 10 Point Earners</h4>
+                <div class="overflow-y-auto max-h-[280px] rounded-lg border border-gray-100">
+                    <table class="admin-table">
+                        <thead class="sticky top-0 bg-gray-50 shadow-sm z-10">
+                            <tr><th>#</th><th>Citizen</th><th>Barangay</th><th>Points</th></tr>
+                        </thead>
+                        <tbody id="topEarnersTable"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card-modern bg-white p-5 rounded-xl shadow-sm">
+                <h4 class="font-semibold text-gray-800 mb-4">Points Generated by Barangay</h4>
+                <div class="h-64 relative w-full">
+                    <canvas id="barangayPointsChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- -- REWARDS SECTION -- -->
+    <div id="section-rewards" class="scroll-mt-20 mb-10">
+        <h3 class="text-xl font-bold text-gray-800 mb-4 pb-2 border-b-2 border-gray-200"><i class="bi bi-gift-fill text-purple-600 mr-2"></i>Rewards & Redemptions</h3>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="card-modern bg-white p-5 rounded-xl shadow-sm">
+                <h4 class="font-semibold text-gray-800 mb-4">Redemption Status</h4>
+                <div class="h-56 relative w-full">
+                    <canvas id="redemptionStatusChart"></canvas>
+                </div>
+            </div>
+            <div class="card-modern bg-white p-5 rounded-xl shadow-sm lg:col-span-2">
+                <h4 class="font-semibold text-gray-800 mb-4">Most Redeemed Items</h4>
+                <div class="overflow-x-auto">
+                    <table class="admin-table">
+                        <thead>
+                            <tr><th>#</th><th>Item</th><th>Category</th><th>Cost</th><th>Redemptions</th></tr>
+                        </thead>
+                        <tbody id="mostRedeemedTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- -- BARANGAY ENGAGEMENT -- -->
+    <div id="section-barangay" class="scroll-mt-20">
+        <h3 class="text-xl font-bold text-gray-800 mb-4 pb-2 border-b-2 border-gray-200"><i class="bi bi-map-fill text-green-600 mr-2"></i>Barangay Engagement Metrics</h3>
+        <div class="card-modern bg-white p-0 rounded-xl shadow-sm overflow-hidden border border-gray-100 mb-6">
+            <div class="p-5 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
+                <h4 class="font-semibold text-gray-800 m-0">Participation by Barangay</h4>
+                <span class="text-xs text-gray-500 font-medium px-2 py-1 bg-white rounded shadow-sm">Ranked by citizen count</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="admin-table m-0">
+                    <thead>
+                        <tr>
+                            <th>Barangay</th>
+                            <th>Total Citizens</th>
+                            <th>Verified Users</th>
+                            <th>Verification Rate</th>
+                            <th>Total Points</th>
+                            <th>Avg Points/User</th>
+                        </tr>
+                    </thead>
+                    <tbody id="barangayTable"></tbody>
+                </table>
+            </div>
+        </div>
+        
+        <p class="text-center text-gray-400 text-sm py-4">Data is read-only. Contact system administrators to make adjustments.</p>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const API_BASE = '/api';
+let citizenStatusChart, barangayPointsChart, redemptionStatusChart;
+
+function fmtNum(n) { return (n === null || n === undefined) ? '—' : Number(n).toLocaleString(); }
+
+async function getToken() {
+    let token = localStorage.getItem('access_token');
+    if (!token) { window.location.href = '/'; return null; }
+    return token;
+}
+
+async function loadData() {
+    document.getElementById('loadingOverlay').style.display = 'flex';
+    try {
+        const token = await getToken();
+        if (!token) return;
+
+        const resp = await fetch(`${API_BASE}/mayor/overview/`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+
+        if (resp.status === 401 || resp.status === 403) { window.location.href = '/'; return; }
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+
+        const d = await resp.json();
+        renderDashboard(d);
+    } catch (err) {
+        console.error('Failed to load overview:', err);
+    } finally {
+        setTimeout(() => {
+            document.getElementById('loadingOverlay').style.display = 'none';
+        }, 300);
+    }
+}
+
+function renderDashboard(d) {
+    const c = d.citizens; const e = d.events; const p = d.points; 
+    const r = d.rewards; const a = d.achievements;
+
+    if (d.generated_at) document.getElementById('generatedAt').textContent = new Date(d.generated_at).toLocaleString();
+
+    document.getElementById('totalCitizens').textContent = fmtNum(c.total);
+    document.getElementById('verifiedCitizens').textContent = fmtNum(c.verified);
+    document.getElementById('pendingCitizens').textContent = fmtNum(c.pending);
+    document.getElementById('verificationRate').textContent = c.verification_rate + '%';
+    document.getElementById('newThisMonth').textContent = fmtNum(c.new_this_month);
+    
+    document.getElementById('totalEvents').textContent = fmtNum(e.total);
+    document.getElementById('upcomingEvents').textContent = fmtNum(e.upcoming);
+    document.getElementById('totalAttendances').textContent = fmtNum(e.total_attendances);
+    
+    document.getElementById('totalPoints').textContent = fmtNum(p.total_in_circulation);
+    document.getElementById('avgPoints').textContent = fmtNum(p.average_per_citizen);
+    
+    document.getElementById('totalRedemptions').textContent = fmtNum(r.total_redemptions);
+    document.getElementById('pendingRedemptions').textContent = fmtNum(r.pending);
+    
+    document.getElementById('totalAchievements').textContent = fmtNum(a.total_unlocked);
+    document.getElementById('citizensWithAchievements').textContent = fmtNum(a.citizens_with_achievements);
+
+    document.getElementById('eventsThisMonth').textContent = fmtNum(e.this_month);
+    document.getElementById('upcomingEventsCard').textContent = fmtNum(e.upcoming);
+    document.getElementById('pastEventsCard').textContent = fmtNum(e.past);
+    document.getElementById('totalAttendancesCard').textContent = fmtNum(e.total_attendances);
+
+    renderCitizenStatusChart(c); renderCitizenStatusTable(c);
+    renderRecentEvents(e.recent); renderTopEarners(p.top_earners);
+    renderBarangayPointsChart(p.by_barangay); renderRedemptionChart(r);
+    renderMostRedeemed(r.most_redeemed); renderBarangayTable(d.community.barangay_engagement);
+}
+
+function renderCitizenStatusChart(c) {
+    const ctx = document.getElementById('citizenStatusChart').getContext('2d');
+    if (citizenStatusChart) citizenStatusChart.destroy();
+    citizenStatusChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Verified', 'Pending', 'Rejected', 'Suspended'],
+            datasets: [{
+                data: [c.verified, c.pending, c.rejected, c.suspended],
+                backgroundColor: ['#10b981', '#f59e0b', '#ef4444', '#94a3b8'],
+                borderWidth: 0, hoverOffset: 4
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { size: 12 } } } },
+            cutout: '70%'
+        }
+    });
+}
+
+function renderCitizenStatusTable(c) {
+    const total = c.total || 1;
+    const rows = [
+        { label: 'Verified', count: c.verified, cls: 'green', pct: (c.verified / total * 100).toFixed(1) },
+        { label: 'Pending', count: c.pending, cls: 'amber', pct: (c.pending / total * 100).toFixed(1) },
+        { label: 'Rejected', count: c.rejected, cls: 'rose', pct: (c.rejected / total * 100).toFixed(1) },
+        { label: 'Suspended', count: c.suspended, cls: 'gray', pct: (c.suspended / total * 100).toFixed(1) }
+    ];
+    document.getElementById('citizenStatusTable').innerHTML = rows.map(r => `
+        <tr>
+            <td><span class="badge badge-${r.cls}">${r.label}</span></td>
+            <td class="font-bold">${fmtNum(r.count)}</td>
+            <td class="min-w-[150px]">
+                <div class="flex items-center gap-2">
+                    <div class="progress-wrap flex-1"><div class="progress-bar ${r.cls}" style="width:${r.pct}%"></div></div>
+                    <span class="text-xs text-slate-500 font-medium min-w-[40px] text-right">${r.pct}%</span>
+                </div>
+            </td>
+        </tr>`).join('');
+}
+
+function renderRecentEvents(events) {
+    const tb = document.getElementById('recentEventsTable');
+    if (!events || !events.length) { tb.innerHTML = '<tr><td colspan="4" class="text-center text-slate-400 py-6">No recent events</td></tr>'; return; }
+    tb.innerHTML = events.map(ev => `
+        <tr>
+            <td class="font-semibold text-gray-800 max-w-[200px] truncate" title="${ev.title}">${ev.title}</td>
+            <td class="text-gray-600">${ev.event_date}</td>
+            <td><span class="badge badge-amber"><i class="bi bi-star-fill mr-1 text-[10px]"></i>${fmtNum(ev.reward_points)}</span></td>
+            <td><span class="badge badge-blue"><i class="bi bi-people-fill mr-1 text-[10px]"></i>${fmtNum(ev.attendance_count)}</span></td>
+        </tr>`).join('');
+}
+
+function renderTopEarners(earners) {
+    const tb = document.getElementById('topEarnersTable');
+    if (!earners || !earners.length) { tb.innerHTML = '<tr><td colspan="4" class="text-center text-slate-400 py-6">No data</td></tr>'; return; }
+    tb.innerHTML = earners.map((u, i) => `
+        <tr>
+            <td class="text-gray-400 font-bold">${i + 1}</td>
+            <td class="font-medium text-gray-800">${u.first_name} ${u.last_name}</td>
+            <td><span class="px-2 py-1 bg-gray-100 text-gray-600 rounded text-xs font-medium">${u.barangay || '—'}</span></td>
+            <td class="font-bold text-blue-600">${fmtNum(u.points_balance)}</td>
+        </tr>`).join('');
+}
+
+function renderBarangayPointsChart(data) {
+    const ctx = document.getElementById('barangayPointsChart').getContext('2d');
+    if (barangayPointsChart) barangayPointsChart.destroy();
+    if (!data || !data.length) return;
+    const top = data.slice(0, 10);
+    barangayPointsChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: top.map(b => b.barangay),
+            datasets: [{
+                label: 'Total Points generated',
+                data: top.map(b => b.total_points),
+                backgroundColor: 'rgba(59, 130, 246, 0.8)',
+                borderRadius: 4, hoverBackgroundColor: 'rgba(37, 99, 235, 1)'
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, grid: { color: '#f1f5f9', drawBorder: false }, border: { dash: [4, 4] } },
+                x: { grid: { display: false }, ticks: { maxRotation: 45, minRotation: 45, font: { size: 11 } } }
+            }
+        }
+    });
+}
+
+function renderRedemptionChart(r) {
+    const ctx = document.getElementById('redemptionStatusChart').getContext('2d');
+    if (redemptionStatusChart) redemptionStatusChart.destroy();
+    redemptionStatusChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Pending', 'Approved', 'Claimed'],
+            datasets: [{
+                data: [r.pending, r.approved, r.claimed],
+                backgroundColor: ['#f59e0b', '#3b82f6', '#10b981'],
+                borderWidth: 0, hoverOffset: 4
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { size: 12 } } } },
+            cutout: '65%'
+        }
+    });
+}
+
+function renderMostRedeemed(items) {
+    const tb = document.getElementById('mostRedeemedTable');
+    if (!items || !items.length) { tb.innerHTML = '<tr><td colspan="5" class="text-center text-slate-400 py-6">No redemptions yet</td></tr>'; return; }
+    const catColors = { FOOD: 'green', MERCHANDISE: 'blue', VOUCHER: 'amber', SERVICES: 'purple', OTHER: 'gray' };
+    tb.innerHTML = items.map((it, i) => `
+        <tr>
+            <td class="text-gray-400 font-bold">${i + 1}</td>
+            <td class="font-medium text-gray-800">${it.name}</td>
+            <td><span class="badge badge-${catColors[it.category] || 'gray'}">${it.category}</span></td>
+            <td class="text-gray-600">${fmtNum(it.points_cost)} pts</td>
+            <td class="font-bold text-green-600">${fmtNum(it.times_redeemed)}</td>
+        </tr>`).join('');
+}
+
+function renderBarangayTable(data) {
+    const tb = document.getElementById('barangayTable');
+    if (!data || !data.length) { tb.innerHTML = '<tr><td colspan="6" class="text-center text-slate-400 py-6">No barangay data</td></tr>'; return; }
+    const maxCount = Math.max(...data.map(b => b.citizen_count), 1);
+    tb.innerHTML = data.map(b => {
+        const rate = b.citizen_count ? (b.verified_count / b.citizen_count * 100).toFixed(0) : 0;
+        const avg = b.citizen_count ? Math.round((b.total_points || 0) / b.citizen_count) : 0;
+        const bar = (b.citizen_count / maxCount * 100).toFixed(0);
+        return `
+        <tr>
+            <td class="font-semibold text-gray-800">${b.barangay}</td>
+            <td>
+                <div class="flex items-center gap-3">
+                    <div class="progress-wrap w-20"><div class="progress-bar" style="width:${bar}%"></div></div>
+                    <span class="font-bold text-gray-700">${fmtNum(b.citizen_count)}</span>
+                </div>
+            </td>
+            <td class="text-gray-600 font-medium">${fmtNum(b.verified_count)}</td>
+            <td>
+                <div class="flex items-center gap-2">
+                    <div class="progress-wrap w-16"><div class="progress-bar green" style="width:${rate}%"></div></div>
+                    <span class="text-xs text-gray-500 font-medium">${rate}%</span>
+                </div>
+            </td>
+            <td class="font-medium text-gray-700">${fmtNum(b.total_points)}</td>
+            <td class="font-medium text-gray-600">${fmtNum(avg)}</td>
+        </tr>`;
+    }).join('');
+}
+
+// Initial boot
+window.addEventListener('DOMContentLoaded', () => { setTimeout(loadData, 100); });
+</script>
+{% endblock %}

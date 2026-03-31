@@ -1,0 +1,775 @@
+{% extends 'base.html' %}
+{% block title %}Manage Events - Admin{% endblock %}
+{% load static %}
+{% block content %}
+<div class="p-4 md:p-8">
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900">Manage Events</h1>
+            <p class="text-slate-500 mt-1">Organize and track community activities</p>
+        </div>
+        <a href="/admin-create-event/" class="w-full md:w-auto justify-center px-6 py-2 bg-brand-blue hover:bg-blue-700 text-white rounded-xl font-semibold shadow-lg shadow-blue-500/30 transition-all flex items-center gap-2">
+            <i class="bi bi-plus-lg"></i> Create Event
+        </a>
+    </div>
+
+    <!-- Filters -->
+    <div class="glass-card p-4 md:p-6 mb-8">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-4">
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-2">Status</label>
+                <select id="filterStatus" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-brand-blue focus:ring-2 focus:ring-blue-100 outline-none transition-all">
+                    <option value="">All Events</option>
+                    <option value="UPCOMING">Upcoming</option>
+                    <option value="ONGOING">Ongoing</option>
+                    <option value="PAST">Past</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-2">Active Status</label>
+                <select id="filterActive" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-brand-blue focus:ring-2 focus:ring-blue-100 outline-none transition-all">
+                    <option value="">All</option>
+                    <option value="true">Active</option>
+                    <option value="false">Inactive</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-2">Search</label>
+                <input type="text" id="searchInput" placeholder="Search events..." class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-brand-blue focus:ring-2 focus:ring-blue-100 outline-none transition-all">
+            </div>
+            <div class="flex items-end gap-2">
+                <button onclick="resetFilters()" class="flex-1 px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-600 rounded-lg font-medium transition-all" title="Reset filters">
+                    <i class="bi bi-arrow-clockwise"></i> Reset
+                </button>
+            </div>
+        </div>
+        <div class="flex items-center justify-center px-4 py-2 bg-blue-50 text-blue-600 rounded-lg font-medium gap-2">
+            <i class="bi bi-lightning-fill"></i> Live Filtering
+        </div>
+    </div>
+
+    <!-- Events List -->
+    <div class="glass-card overflow-hidden">
+        <div id="eventsList" class="min-h-[200px]">
+            <!-- Loading State -->
+            <div class="flex justify-center py-12">
+                <div class="w-10 h-10 border-4 border-blue-200 border-t-brand-blue rounded-full animate-spin"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    <div id="paginationContainer" class="glass-card mt-6 p-4 md:p-6 flex items-center justify-between hidden">
+        <div class="text-sm text-slate-600">
+            Showing <span id="pageStart">0</span>-<span id="pageEnd">0</span> of <span id="totalCount">0</span> events
+        </div>
+        <div class="flex gap-2 items-center">
+            <button onclick="previousPage()" class="px-3 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg transition-colors text-sm font-medium" id="prevBtn">
+                <i class="bi bi-chevron-left"></i> Previous
+            </button>
+            <span id="pageInfo" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-lg">Page 1</span>
+            <button onclick="nextPage()" class="px-3 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg transition-colors text-sm font-medium" id="nextBtn">
+                Next <i class="bi bi-chevron-right"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Event Detail Modal -->
+<div id="eventModal" class="fixed z-50 hidden inset-0 p-4 bg-black/50 backdrop-blur-sm overflow-y-auto">
+    <div class="flex items-center justify-center min-h-full md:min-h-screen py-4">
+        <div class="bg-white rounded-3xl shadow-2xl overflow-hidden w-full max-w-3xl flex flex-col border border-slate-100 relative" style="max-height: 85vh; box-shadow: 0 20px 60px rgba(0,0,0,0.3);">
+            <div class="px-6 py-5 border-b border-slate-100 flex justify-between items-center bg-gradient-to-r from-blue-600 via-blue-500 to-brand-blue flex-shrink-0">
+                <h5 class="text-xl font-bold text-white" id="modalTitle">Event Details</h5>
+                <button onclick="closeModal('eventModal')" class="text-white/80 hover:text-white transition-colors text-2xl hover:scale-110 transform duration-200">
+                    <i class="bi bi-x-circle-fill"></i>
+                </button>
+            </div>
+            <div class="px-6 py-6 overflow-y-auto flex-1" id="modalBody">
+                <!-- Content loaded dynamically -->
+            </div>
+            <div class="px-6 py-4 border-t border-slate-100 bg-gradient-to-r from-slate-50 to-white flex justify-end flex-shrink-0">
+                <button onclick="closeModal('eventModal')" class="px-4 py-2 text-sm text-slate-700 hover:bg-slate-100 rounded-lg font-semibold transition-all duration-200 hover:shadow-md">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Event Modal -->
+<div id="editEventModal" class="fixed z-50 hidden inset-0 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm overflow-y-auto">
+    <div class="bg-white rounded-3xl shadow-2xl overflow-hidden w-full max-w-2xl my-4 flex flex-col border border-slate-100 relative" style="max-height: 90vh; box-shadow: 0 20px 60px rgba(0,0,0,0.3);">
+            <div class="px-6 py-5 border-b border-slate-100 flex justify-between items-center bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 flex-shrink-0">
+                <h5 class="text-xl font-bold text-white">Edit Event</h5>
+                <button onclick="closeModal('editEventModal')" class="text-white/80 hover:text-white transition-colors text-2xl hover:scale-110 transform duration-200">
+                    <i class="bi bi-x-circle-fill"></i>
+                </button>
+            </div>
+            <div class="px-6 py-5 overflow-y-auto flex-1 min-h-0">
+                <form id="editEventForm" class="space-y-4">
+                    <input type="hidden" id="editEventId">
+
+                    <div class="bg-gradient-to-br from-blue-50 to-blue-50/30 p-4 rounded-xl border border-blue-100 mb-2">
+                        <label for="editTitle" class="block text-sm font-bold text-slate-700 mb-2">Event Title *</label>
+                        <input type="text" class="w-full px-4 py-3 rounded-lg border border-slate-200 focus:border-brand-blue focus:ring-2 focus:ring-blue-200 outline-none transition-all font-medium" id="editTitle" required>
+                    </div>
+
+                    <div class="bg-gradient-to-br from-blue-50 to-blue-50/30 p-4 rounded-xl border border-blue-100 mb-2">
+                        <label for="editDescription" class="block text-sm font-bold text-slate-700 mb-2">Description *</label>
+                        <textarea class="w-full px-4 py-3 rounded-lg border border-slate-200 focus:border-brand-blue focus:ring-2 focus:ring-blue-200 outline-none transition-all" id="editDescription" rows="4" required></textarea>
+                    </div>
+
+                    <div class="bg-gradient-to-br from-purple-50 to-purple-50/30 p-4 rounded-xl border border-purple-100 mb-2">
+                        <label for="editEventDate" class="block text-sm font-bold text-slate-700 mb-2">Event Date *</label>
+                        <input type="date" class="w-full px-4 py-3 rounded-lg border border-slate-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none transition-all font-medium" id="editEventDate" required>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-gradient-to-br from-green-50 to-green-50/30 p-4 rounded-xl border border-green-100">
+                        <div>
+                            <label for="editStartTime" class="block text-sm font-bold text-slate-700 mb-2">Start *</label>
+                            <input type="time" class="w-full px-4 py-3 rounded-lg border border-slate-200 focus:border-green-500 focus:ring-2 focus:ring-green-200 outline-none transition-all font-medium" id="editStartTime" required>
+                        </div>
+                        <div>
+                            <label for="editEndTime" class="block text-sm font-bold text-slate-700 mb-2">End *</label>
+                            <input type="time" class="w-full px-4 py-3 rounded-lg border border-slate-200 focus:border-green-500 focus:ring-2 focus:ring-green-200 outline-none transition-all font-medium" id="editEndTime" required>
+                        </div>
+                    </div>
+
+                    <div class="bg-gradient-to-br from-orange-50 to-orange-50/30 p-4 rounded-xl border border-orange-100 mb-2">
+                        <label for="editLocation" class="block text-sm font-bold text-slate-700 mb-2">Location *</label>
+                        <input type="text" class="w-full px-4 py-3 rounded-lg border border-slate-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 outline-none transition-all font-medium" id="editLocation" required>
+                        <p class="text-xs text-slate-500 mt-2 italic">e.g., Guadalupe Central Park, Cebu City</p>
+                    </div>
+
+                    <div class="bg-gradient-to-br from-yellow-50 to-yellow-50/30 p-4 rounded-xl border border-yellow-100 mb-2">
+                        <label for="editRewardPoints" class="block text-sm font-bold text-slate-700 mb-2">Reward Points *</label>
+                        <input type="number" class="w-full px-4 py-3 rounded-lg border border-slate-200 focus:border-yellow-500 focus:ring-2 focus:ring-yellow-200 outline-none transition-all font-medium" id="editRewardPoints" min="1" required>
+                        <p class="text-xs text-slate-500 mt-2 italic">Points awarded to attendees</p>
+                    </div>
+
+                    <div class="flex items-center gap-4 p-4 bg-gradient-to-r from-green-50 via-emerald-50 to-teal-50 rounded-xl border-2 border-green-200 shadow-sm hover:shadow-md transition-all">
+                        <input type="checkbox" class="w-6 h-6 text-brand-blue rounded focus:ring-2 focus:ring-green-300 border-slate-300 cursor-pointer" id="editIsActive">
+                        <div>
+                            <label class="block text-sm font-bold text-slate-900 cursor-pointer" for="editIsActive">
+                                <i class="bi bi-lightning-charge-fill text-yellow-500 mr-1"></i>Event is Active
+                            </label>
+                            <p class="text-xs text-slate-600 mt-0.5">Citizens can scan QR codes when active</p>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="px-6 py-4 border-t border-slate-100 bg-gradient-to-r from-slate-50 to-white flex justify-end gap-3 flex-shrink-0">
+                <button onclick="closeModal('editEventModal')" class="px-5 py-2.5 text-sm text-slate-700 hover:bg-slate-100 rounded-lg font-semibold transition-all duration-200 hover:shadow-md border border-slate-200">
+                    <i class="bi bi-x-lg mr-1"></i>Cancel
+                </button>
+                <button onclick="updateEvent()" class="px-5 py-2.5 text-sm bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white rounded-lg font-semibold shadow-lg shadow-amber-500/30 transition-all duration-200 hover:shadow-xl hover:scale-105 transform flex items-center gap-2">
+                    <i class="bi bi-check-circle-fill"></i>Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentEvents = [];
+let allEvents = [];
+let filteredEvents = [];
+const ITEMS_PER_PAGE = 10;
+let currentPage = 1;
+
+function openModal(modalId) {
+    document.getElementById(modalId).classList.remove('hidden');
+}
+
+function closeModal(modalId) {
+    document.getElementById(modalId).classList.add('hidden');
+}
+
+async function loadEvents() {
+    const container = document.getElementById('eventsList');
+    
+    // Show loading
+    container.innerHTML = `
+        <div class="flex justify-center py-12">
+            <div class="w-10 h-10 border-4 border-blue-200 border-t-brand-blue rounded-full animate-spin"></div>
+        </div>
+    `;
+    
+    try {
+        const result = await EventsAPI.getAll({});
+        
+        if (result.ok && result.data.results.length > 0) {
+            allEvents = result.data.results;
+            currentEvents = result.data.results;
+            applyFilters();
+        } else {
+            container.innerHTML = `
+                <div class="text-center py-12">
+                    <div class="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-4">
+                        <i class="bi bi-calendar-x text-slate-400 text-2xl"></i>
+                    </div>
+                    <h3 class="text-lg font-medium text-slate-900">No events found</h3>
+                    <p class="text-slate-500 mt-1">Try adjusting your filters or create a new event.</p>
+                    <a href="/admin-create-event/" class="inline-flex items-center gap-2 mt-4 px-4 py-2 bg-brand-blue text-white rounded-lg hover:bg-blue-700 transition-colors">
+                        <i class="bi bi-plus-lg"></i> Create Event
+                    </a>
+                </div>
+            `;
+        }
+    } catch (error) {
+        console.error(error);
+        container.innerHTML = `
+            <div class="p-6 text-center text-red-500">
+                <i class="bi bi-exclamation-triangle text-2xl mb-2 block"></i>
+                Error loading events
+            </div>
+        `;
+    }
+}
+
+function getStatusColor(status) {
+    switch(status.toUpperCase()) {
+        case 'UPCOMING': return 'bg-blue-100 text-blue-600';
+        case 'ONGOING': return 'bg-green-100 text-green-600';
+        case 'PAST': return 'bg-slate-100 text-slate-600';
+        default: return 'bg-slate-100 text-slate-600';
+    }
+}
+
+async function viewEvent(eventId) {
+    showLoading();
+    try {
+        const result = await EventsAPI.getById(eventId);
+        if (result.ok) {
+            const event = result.data;
+            const statsResult = await EventsAPI.getStats(eventId);
+            const stats = statsResult.ok ? statsResult.data.statistics : null;
+            
+            document.getElementById('modalTitle').textContent = event.title;
+            document.getElementById('modalBody').innerHTML = `
+                <div class="space-y-5">
+                    <!-- Description Section -->
+                    <div class="bg-gradient-to-br from-blue-50 to-blue-50/30 p-5 rounded-xl border border-blue-100">
+                        <div class="flex items-start gap-3 mb-2">
+                            <i class="bi bi-file-text text-blue-500 text-xl mt-0.5"></i>
+                            <div>
+                                <label class="text-xs font-bold uppercase tracking-wider text-blue-600">Description</label>
+                                <p class="text-sm text-slate-700 mt-1 leading-relaxed">${event.description}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Date & Time Section -->
+                    <div class="bg-gradient-to-br from-purple-50 to-purple-50/30 p-5 rounded-xl border border-purple-100">
+                        <div class="flex items-start gap-3">
+                            <i class="bi bi-calendar-event text-purple-500 text-xl mt-0.5"></i>
+                            <div class="flex-1">
+                                <label class="text-xs font-bold uppercase tracking-wider text-purple-600">Date & Time</label>
+                                <div class="mt-2 space-y-1">
+                                    <p class="text-sm font-bold text-slate-900">${formatDate(event.event_date)}</p>
+                                    <div class="flex items-center gap-2 text-sm text-slate-600">
+                                        <i class="bi bi-clock-history"></i>
+                                        <span>${formatTime(event.start_time)} - ${formatTime(event.end_time)}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Location Section -->
+                    <div class="bg-gradient-to-br from-orange-50 to-orange-50/30 p-5 rounded-xl border border-orange-100">
+                        <div class="flex items-start gap-3">
+                            <i class="bi bi-geo-alt text-orange-500 text-xl mt-0.5"></i>
+                            <div>
+                                <label class="text-xs font-bold uppercase tracking-wider text-orange-600">Location</label>
+                                <p class="text-sm text-slate-700 font-medium mt-1">${event.location}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Reward Points Section -->
+                    <div class="bg-gradient-to-br from-yellow-50 to-yellow-50/30 p-5 rounded-xl border border-yellow-100">
+                        <div class="flex items-start gap-3">
+                            <i class="bi bi-gift text-yellow-500 text-xl mt-0.5"></i>
+                            <div>
+                                <label class="text-xs font-bold uppercase tracking-wider text-yellow-600">Reward Points</label>
+                                <p class="text-lg font-bold text-yellow-600 mt-1">${event.reward_points} <span class="text-sm text-yellow-500">pts</span></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Status Section -->
+                    <div class="bg-gradient-to-br from-emerald-50 to-emerald-50/30 p-5 rounded-xl border border-emerald-100">
+                        <div class="flex items-start gap-3">
+                            <i class="bi bi-info-circle text-emerald-500 text-xl mt-0.5"></i>
+                            <div>
+                                <label class="text-xs font-bold uppercase tracking-wider text-emerald-600">Event Status</label>
+                                <span class="inline-block mt-2 px-3 py-1 rounded-full text-xs font-bold ${getStatusColor(event.status)}">
+                                    ${event.status}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Statistics Section -->
+                    ${stats ? `
+                        <div>
+                            <h6 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+                                <i class="bi bi-bar-chart text-slate-600"></i>
+                                Statistics
+                            </h6>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                <div class="p-4 bg-gradient-to-br from-slate-50 to-slate-50/30 rounded-lg border border-slate-100 text-center hover:shadow-md transition-all">
+                                    <div class="text-2xl font-bold text-slate-900">${stats.total_scans}</div>
+                                    <div class="text-xs text-slate-500 mt-1 font-medium">Total Scans</div>
+                                </div>
+                                <div class="p-4 bg-gradient-to-br from-green-50 to-green-50/30 rounded-lg border border-green-100 text-center hover:shadow-md transition-all">
+                                    <div class="text-2xl font-bold text-green-600">${stats.verified_scans}</div>
+                                    <div class="text-xs text-green-600 mt-1 font-medium">Verified</div>
+                                </div>
+                                <div class="p-4 bg-gradient-to-br from-yellow-50 to-yellow-50/30 rounded-lg border border-yellow-100 text-center hover:shadow-md transition-all">
+                                    <div class="text-2xl font-bold text-yellow-600">${stats.pending_scans}</div>
+                                    <div class="text-xs text-yellow-600 mt-1 font-medium">Pending</div>
+                                </div>
+                                <div class="p-4 bg-gradient-to-br from-blue-50 to-blue-50/30 rounded-lg border border-blue-100 text-center hover:shadow-md transition-all">
+                                    <div class="text-2xl font-bold text-brand-blue">${stats.total_points_awarded}</div>
+                                    <div class="text-xs text-brand-blue mt-1 font-medium">Points Given</div>
+                                </div>
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    <!-- QR Code Section -->
+                    ${event.qr_code_url ? `
+                        <div class="bg-gradient-to-br from-indigo-50 to-indigo-50/30 p-6 rounded-xl border border-indigo-100">
+                            <h6 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-5 flex items-center gap-2">
+                                <i class="bi bi-qr-code text-indigo-500"></i>
+                                QR Code
+                            </h6>
+                            <div class="flex flex-col items-center gap-5">
+                                <div class="bg-white p-5 border-4 border-indigo-200 rounded-xl shadow-lg hover:shadow-xl transition-shadow">
+                                    <img src="${event.qr_code_url}" class="w-48 h-48 object-contain" alt="Event QR Code">
+                                </div>
+                                <a href="${event.qr_code_url}" download class="w-full px-4 py-3 bg-gradient-to-r from-indigo-500 to-blue-500 hover:from-indigo-600 hover:to-blue-600 text-white rounded-lg font-semibold flex items-center justify-center gap-2 transition-all shadow-md hover:shadow-lg">
+                                    <i class="bi bi-download"></i> Download QR Code
+                                </a>
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+            
+            openModal('eventModal');
+        }
+    } catch (error) {
+        showToast('Error loading event details', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+async function viewQR(eventId) {
+    showLoading();
+    try {
+        const result = await EventsAPI.getById(eventId);
+        if (result.ok) {
+            const event = result.data;
+            if (event.qr_code_url) {
+                document.getElementById('modalTitle').textContent = 'Event QR Code';
+                document.getElementById('modalBody').innerHTML = `
+                    <div class="text-center py-4">
+                        <h5 class="text-lg font-bold text-slate-900 mb-4">${event.title}</h5>
+                        <div class="bg-white p-3 border-4 border-brand-blue rounded-lg inline-block shadow-lg mb-4">
+                            <img src="${event.qr_code_url}" class="w-48 h-48 object-contain">
+                        </div>
+                        <div class="flex justify-center gap-2 flex-wrap">
+                            <a href="${event.qr_code_url}" download class="px-4 py-2 bg-brand-blue text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm">
+                                <i class="bi bi-download mr-1"></i> Download
+                            </a>
+                            <button class="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors font-medium text-sm" onclick="regenerateQR(${eventId})">
+                                <i class="bi bi-arrow-clockwise mr-1"></i> Regenerate
+                            </button>
+                        </div>
+                    </div>
+                `;
+                openModal('eventModal');
+            } else {
+                showToast('No QR code available', 'warning');
+            }
+        }
+    } catch (error) {
+        showToast('Error loading QR code', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+async function regenerateQR(eventId) {
+    if (!confirm('Are you sure you want to regenerate the QR code? The old QR will become invalid.')) return;
+    
+    showLoading();
+    try {
+        const result = await EventsAPI.generateQR(eventId, true);
+        if (result.ok) {
+            showToast('QR code regenerated successfully', 'success');
+            closeModal('eventModal');
+            loadEvents();
+        } else {
+            showToast('Failed to regenerate QR code', 'error');
+        }
+    } catch (error) {
+        showToast('Error regenerating QR code', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+async function deleteEvent(eventId) {
+    if (!confirm('Are you sure you want to delete this event? This action cannot be undone.')) return;
+
+    showLoading();
+    try {
+        const result = await EventsAPI.delete(eventId);
+        if (result.ok) {
+            showToast('Event deleted successfully', 'success');
+            loadEvents();
+        } else {
+            showToast('Failed to delete event', 'error');
+        }
+    } catch (error) {
+        showToast('Error deleting event', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+async function editEvent(eventId) {
+    showLoading();
+    try {
+        const result = await EventsAPI.getById(eventId);
+        if (result.ok) {
+            const event = result.data;
+
+            // Populate form fields
+            document.getElementById('editEventId').value = event.id;
+            document.getElementById('editTitle').value = event.title;
+            document.getElementById('editDescription').value = event.description;
+            document.getElementById('editEventDate').value = event.event_date;
+            document.getElementById('editStartTime').value = event.start_time;
+            document.getElementById('editEndTime').value = event.end_time;
+            document.getElementById('editLocation').value = event.location;
+            document.getElementById('editRewardPoints').value = event.reward_points;
+            document.getElementById('editIsActive').checked = event.is_active;
+
+            // Show modal
+            openModal('editEventModal');
+        } else {
+            showToast('Failed to load event data', 'error');
+        }
+    } catch (error) {
+        showToast('Error loading event data', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+async function updateEvent() {
+    const form = document.getElementById('editEventForm');
+    if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+    }
+
+    const eventId = document.getElementById('editEventId').value;
+    const formData = {
+        title: document.getElementById('editTitle').value,
+        description: document.getElementById('editDescription').value,
+        event_date: document.getElementById('editEventDate').value,
+        start_time: document.getElementById('editStartTime').value,
+        end_time: document.getElementById('editEndTime').value,
+        location: document.getElementById('editLocation').value,
+        reward_points: parseInt(document.getElementById('editRewardPoints').value),
+        is_active: document.getElementById('editIsActive').checked
+    };
+
+    // Validate end time is after start time
+    if (formData.end_time <= formData.start_time) {
+        showToast('End time must be after start time', 'error');
+        return;
+    }
+
+    showLoading();
+    try {
+        const result = await EventsAPI.update(eventId, formData);
+        if (result.ok) {
+            showToast('Event updated successfully', 'success');
+            closeModal('editEventModal');
+            loadEvents();
+        } else {
+            const errors = result.data;
+            let errorMessage = 'Failed to update event: ';
+            if (typeof errors === 'object') {
+                errorMessage += Object.values(errors).flat().join(', ');
+            } else {
+                errorMessage += errors;
+            }
+            showToast(errorMessage, 'error');
+        }
+    } catch (error) {
+        showToast('Error updating event', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+// Validate end time in edit form
+document.getElementById('editEndTime').addEventListener('change', function() {
+    const startTime = document.getElementById('editStartTime').value;
+    const endTime = this.value;
+
+    if (startTime && endTime && endTime <= startTime) {
+        showToast('End time must be after start time', 'warning');
+        this.value = '';
+    }
+});
+
+// Live filtering
+document.getElementById('filterStatus').addEventListener('change', applyFilters);
+document.getElementById('filterActive').addEventListener('change', applyFilters);
+document.getElementById('searchInput').addEventListener('input', applyFilters);
+
+function resetFilters() {
+    document.getElementById('filterStatus').value = '';
+    document.getElementById('filterActive').value = '';
+    document.getElementById('searchInput').value = '';
+    currentPage = 1;
+    loadEvents();
+}
+
+function applyFilters() {
+    const status = document.getElementById('filterStatus').value.toLowerCase();
+    const isActive = document.getElementById('filterActive').value;
+    const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+    
+    filteredEvents = allEvents.filter(event => {
+        const matchStatus = !status || event.status.toLowerCase() === status;
+        const matchActive = !isActive || (isActive === 'true' ? event.is_active : !event.is_active);
+        const matchSearch = !searchTerm || 
+            (event.title && event.title.toLowerCase().includes(searchTerm)) ||
+            (event.description && event.description.toLowerCase().includes(searchTerm)) ||
+            (event.location && event.location.toLowerCase().includes(searchTerm));
+        return matchStatus && matchActive && matchSearch;
+    });
+    
+    currentPage = 1;
+    renderEvents();
+}
+
+function nextPage() {
+    const totalPages = Math.ceil(filteredEvents.length / ITEMS_PER_PAGE);
+    if (currentPage < totalPages) {
+        currentPage++;
+        renderEvents();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+}
+
+function previousPage() {
+    if (currentPage > 1) {
+        currentPage--;
+        renderEvents();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+}
+
+function renderEvents() {
+    const container = document.getElementById('eventsList');
+    const paginationContainer = document.getElementById('paginationContainer');
+    
+    if (filteredEvents.length === 0) {
+        container.innerHTML = `
+            <div class="text-center py-12">
+                <div class="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-4">
+                    <i class="bi bi-calendar-x text-slate-400 text-2xl"></i>
+                </div>
+                <h3 class="text-lg font-medium text-slate-900">No events found</h3>
+                <p class="text-slate-500 mt-1">Try adjusting your filters or create a new event.</p>
+                <a href="/admin-create-event/" class="inline-flex items-center gap-2 mt-4 px-4 py-2 bg-brand-blue text-white rounded-lg hover:bg-blue-700 transition-colors">
+                    <i class="bi bi-plus-lg"></i> Create Event
+                </a>
+            </div>
+        `;
+        paginationContainer.classList.add('hidden');
+        return;
+    }
+    
+    const start = (currentPage - 1) * ITEMS_PER_PAGE;
+    const end = start + ITEMS_PER_PAGE;
+    const pageData = filteredEvents.slice(start, end);
+    const totalPages = Math.ceil(filteredEvents.length / ITEMS_PER_PAGE);
+    
+    let html = `
+        <!-- Mobile View (Cards) -->
+        <div class="grid grid-cols-1 gap-4 md:hidden">
+    `;
+    
+    pageData.forEach(event => {
+        html += `
+            <div class="bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
+                <div class="flex justify-between items-start mb-3">
+                    <div>
+                        <h3 class="font-bold text-slate-900">${event.title}</h3>
+                        <p class="text-xs text-slate-500 mt-1 line-clamp-2">${event.description || 'No description'}</p>
+                    </div>
+                    <div class="flex flex-col items-end gap-1">
+                        <span class="px-2 py-1 rounded-full text-xs font-bold ${getStatusColor(event.status)}">
+                            ${event.status}
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="space-y-2 mb-4">
+                    <div class="flex items-center gap-2 text-sm text-slate-600">
+                        <i class="bi bi-calendar-event text-slate-400"></i>
+                        <span>${formatDate(event.event_date)}</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-sm text-slate-600">
+                        <i class="bi bi-clock text-slate-400"></i>
+                        <span>${formatTime(event.start_time)} - ${formatTime(event.end_time)}</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-sm text-slate-600">
+                        <i class="bi bi-geo-alt text-slate-400"></i>
+                        <span class="truncate">${event.location}</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-sm text-slate-600">
+                        <i class="bi bi-gift text-slate-400"></i>
+                        <span class="font-semibold text-yellow-600">${event.reward_points} pts</span>
+                    </div>
+                </div>
+
+                <div class="flex justify-between items-center pt-3 border-t border-slate-50">
+                    <div>
+                        ${event.is_active 
+                            ? '<span class="text-xs font-bold text-green-600 flex items-center gap-1"><i class="bi bi-circle-fill" style="font-size: 8px;"></i> Active</span>' 
+                            : '<span class="text-xs font-bold text-slate-400 flex items-center gap-1"><i class="bi bi-circle-fill" style="font-size: 8px;"></i> Inactive</span>'}
+                    </div>
+                    <div class="flex gap-1">
+                        <button onclick="viewEvent(${event.id})" class="p-2 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors" title="View">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                        <button onclick="editEvent(${event.id})" class="p-2 text-yellow-600 bg-yellow-50 hover:bg-yellow-100 rounded-lg transition-colors" title="Edit">
+                            <i class="bi bi-pencil"></i>
+                        </button>
+                        <button onclick="viewQR(${event.id})" class="p-2 text-purple-600 bg-purple-50 hover:bg-purple-100 rounded-lg transition-colors" title="QR">
+                            <i class="bi bi-qr-code"></i>
+                        </button>
+                        <button onclick="deleteEvent(${event.id})" class="p-2 text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition-colors" title="Delete">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+    
+    html += `
+        </div>
+
+        <!-- Desktop View (Table) -->
+        <div class="hidden md:block overflow-x-auto">
+            <table class="w-full border-collapse">
+                <thead class="bg-gradient-to-r from-slate-100 to-slate-50 border-b-2 border-slate-200">
+                    <tr>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Event</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Date & Time</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Location</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Points</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Status</th>
+                        <th class="px-6 py-4 text-right text-xs font-bold text-slate-600 uppercase tracking-wider">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+    `;
+    
+    pageData.forEach((event, idx) => {
+        html += `
+            <tr class="hover:bg-blue-50 transition-colors ${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50'}">
+                <td class="px-6 py-4">
+                    <div class="font-semibold text-slate-900">${event.title}</div>
+                    <div class="text-xs text-slate-500 mt-1 truncate max-w-[250px]">
+                        ${event.description || 'No description'}
+                    </div>
+                </td>
+                <td class="px-6 py-4 text-sm">
+                    <div class="text-slate-900 font-medium">${formatDate(event.event_date)}</div>
+                    <div class="text-xs text-slate-500 mt-0.5">
+                        ${formatTime(event.start_time)} - ${formatTime(event.end_time)}
+                    </div>
+                </td>
+                <td class="px-6 py-4 text-sm text-slate-700">${event.location}</td>
+                <td class="px-6 py-4">
+                    <span class="px-3 py-1 rounded-full bg-yellow-100 text-yellow-700 text-xs font-bold">
+                        ${event.reward_points} pts
+                    </span>
+                </td>
+                <td class="px-6 py-4">
+                    <div class="flex flex-col gap-1">
+                        <span class="px-3 py-1 rounded-full text-xs font-bold w-fit ${getStatusColor(event.status)}">
+                            ${event.status}
+                        </span>
+                        ${event.is_active 
+                            ? '<span class="px-3 py-1 rounded-full bg-green-100 text-green-600 text-xs font-bold w-fit">Active</span>' 
+                            : '<span class="px-3 py-1 rounded-full bg-slate-100 text-slate-500 text-xs font-bold w-fit">Inactive</span>'}
+                    </div>
+                </td>
+                <td class="px-6 py-4 text-right">
+                    <div class="flex justify-end gap-1">
+                        <button onclick="viewEvent(${event.id})" class="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors" title="View Details">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                        <button onclick="editEvent(${event.id})" class="p-2 text-yellow-600 hover:bg-yellow-100 rounded-lg transition-colors" title="Edit">
+                            <i class="bi bi-pencil"></i>
+                        </button>
+                        <button onclick="viewQR(${event.id})" class="p-2 text-purple-600 hover:bg-purple-100 rounded-lg transition-colors" title="QR Code">
+                            <i class="bi bi-qr-code"></i>
+                        </button>
+                        <button onclick="deleteEvent(${event.id})" class="p-2 text-red-600 hover:bg-red-100 rounded-lg transition-colors" title="Delete">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `;
+    });
+    
+    html += `
+                </tbody>
+            </table>
+        </div>
+    `;
+    
+    container.innerHTML = html;
+    
+    // Update pagination info
+    document.getElementById('pageStart').textContent = start + 1;
+    document.getElementById('pageEnd').textContent = Math.min(end, filteredEvents.length);
+    document.getElementById('totalCount').textContent = filteredEvents.length;
+    document.getElementById('pageInfo').textContent = `Page ${currentPage} of ${totalPages}`;
+    
+    // Update button states
+    document.getElementById('prevBtn').disabled = currentPage === 1;
+    document.getElementById('nextBtn').disabled = currentPage === totalPages;
+    
+    // Show/hide pagination
+    if (filteredEvents.length > ITEMS_PER_PAGE) {
+        paginationContainer.classList.remove('hidden');
+    } else {
+        paginationContainer.classList.add('hidden');
+    }
+}
+
+document.addEventListener('DOMContentLoaded', loadEvents);
+</script>
+{% endblock %}

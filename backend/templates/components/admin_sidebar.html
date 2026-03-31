@@ -1,0 +1,39 @@
+<aside class="w-64 bg-white border-r border-slate-200 hidden md:flex md:flex-col flex-shrink-0 sticky top-16 h-[calc(100vh-64px)] overflow-y-auto">
+    <div class="p-6">
+        <h5 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Admin Panel</h5>
+        <nav class="space-y-1">
+            <a href="/admin-dashboard/" class="flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-colors {% if active_page == 'dashboard' %}bg-blue-50 text-brand-blue{% else %}text-slate-600 hover:bg-slate-50 hover:text-slate-900{% endif %}">
+                <i class="bi bi-speedometer2 text-lg"></i>
+                Dashboard
+            </a>
+            <a href="/admin-events/" class="flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-colors {% if active_page == 'events' %}bg-blue-50 text-brand-blue{% else %}text-slate-600 hover:bg-slate-50 hover:text-slate-900{% endif %}">
+                <i class="bi bi-calendar-event text-lg"></i>
+                Events
+            </a>
+            <a href="/admin-verify-citizens/" class="flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-colors {% if active_page == 'verify' %}bg-blue-50 text-brand-blue{% else %}text-slate-600 hover:bg-slate-50 hover:text-slate-900{% endif %}">
+                <i class="bi bi-person-check text-lg"></i>
+                Verify Citizens
+            </a>
+            <a href="/admin-create-event/" class="flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-colors {% if active_page == 'create_event' %}bg-blue-50 text-brand-blue{% else %}text-slate-600 hover:bg-slate-50 hover:text-slate-900{% endif %}">
+                <i class="bi bi-plus-circle text-lg"></i>
+                Create Event
+            </a>
+            <a href="/admin-manage-items/" class="flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-colors {% if active_page == 'items' %}bg-blue-50 text-brand-blue{% else %}text-slate-600 hover:bg-slate-50 hover:text-slate-900{% endif %}">
+                <i class="bi bi-gift text-lg"></i>
+                Manage Items
+            </a>
+            <a href="/admin-manage-redemptions/" class="flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-colors {% if active_page == 'redemptions' %}bg-blue-50 text-brand-blue{% else %}text-slate-600 hover:bg-slate-50 hover:text-slate-900{% endif %}">
+                <i class="bi bi-receipt text-lg"></i>
+                Manage Redemptions
+            </a>
+            <a href="/admin-scan-qr/" class="flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-colors {% if active_page == 'scan' %}bg-blue-50 text-brand-blue{% else %}text-slate-600 hover:bg-slate-50 hover:text-slate-900{% endif %}">
+                <i class="bi bi-qr-code-scan text-lg"></i>
+                Scan QR Code
+            </a>
+            <a href="/admin-analytics/" class="flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-colors {% if active_page == 'analytics' %}bg-blue-50 text-brand-blue{% else %}text-slate-600 hover:bg-slate-50 hover:text-slate-900{% endif %}">
+                <i class="bi bi-graph-up text-lg"></i>
+                Analytics
+            </a>
+        </nav>
+    </div>
+</aside>

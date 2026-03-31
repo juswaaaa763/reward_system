@@ -1,0 +1,499 @@
+{% extends "staff/base.html" %}
+{% load static %}
+
+{% block title %}Analytics Dashboard - Staff{% endblock %}
+
+{% block extra_css %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="bg-gradient-to-br from-slate-50 via-blue-50 to-purple-50 rounded-lg min-h-screen">
+    <div class="px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Header -->
+        <div class="mb-8 animate-slide-down">
+            <h1 class="text-4xl font-bold gradient-text mb-2">Analytics Dashboard</h1>
+            <p class="text-gray-600 text-lg">Real-time insights into community engagement and system performance</p>
+        </div>
+
+        <!-- Time Range Filter -->
+        <div class="mb-8 flex justify-end">
+            <div class="bg-white p-1 rounded-lg shadow-sm border border-gray-200 inline-flex">
+                <button onclick="updateTimeRange('7d')" class="px-4 py-2 rounded-md text-sm font-medium transition-colors bg-blue-50 text-blue-600" id="btn-7d">Last 7 Days</button>
+                <button onclick="updateTimeRange('30d')" class="px-4 py-2 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors" id="btn-30d">Last 30 Days</button>
+                <button onclick="updateTimeRange('90d')" class="px-4 py-2 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors" id="btn-90d">Last 3 Months</button>
+            </div>
+        </div>
+
+        <!-- Key Metrics Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <!-- Total Users -->
+            <div class="card-modern p-6 relative overflow-hidden group">
+                <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                    <i class="bi bi-people-fill text-6xl text-blue-600"></i>
+                </div>
+                <p class="text-sm font-medium text-gray-500 mb-1">Total Citizens</p>
+                <h3 class="text-3xl font-bold text-gray-900 mb-2" id="totalUsers">0</h3>
+                <div class="flex items-center text-sm">
+                    <span class="text-green-600 font-medium flex items-center gap-1">
+                        <i class="bi bi-arrow-up-short"></i> <span id="newUsersGrowth">0%</span>
+                    </span>
+                    <span class="text-gray-400 ml-2">vs last period</span>
+                </div>
+            </div>
+
+            <!-- Active Engagement -->
+            <div class="card-modern p-6 relative overflow-hidden group">
+                <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                    <i class="bi bi-activity text-6xl text-purple-600"></i>
+                </div>
+                <p class="text-sm font-medium text-gray-500 mb-1">Active Engagement</p>
+                <h3 class="text-3xl font-bold text-gray-900 mb-2" id="activeEngagement">0%</h3>
+                <div class="flex items-center text-sm">
+                    <span class="text-green-600 font-medium flex items-center gap-1">
+                        <i class="bi bi-arrow-up-short"></i> <span id="engagementGrowth">0%</span>
+                    </span>
+                    <span class="text-gray-400 ml-2">participation rate</span>
+                </div>
+            </div>
+
+            <!-- Points Distributed -->
+            <div class="card-modern p-6 relative overflow-hidden group">
+                <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                    <i class="bi bi-star-fill text-6xl text-yellow-500"></i>
+                </div>
+                <p class="text-sm font-medium text-gray-500 mb-1">Points Distributed</p>
+                <h3 class="text-3xl font-bold text-gray-900 mb-2" id="totalPoints">0</h3>
+                <div class="flex items-center text-sm">
+                    <span class="text-gray-500">Total lifetime points</span>
+                </div>
+            </div>
+
+            <!-- Redemptions -->
+            <div class="card-modern p-6 relative overflow-hidden group">
+                <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                    <i class="bi bi-gift-fill text-6xl text-pink-500"></i>
+                </div>
+                <p class="text-sm font-medium text-gray-500 mb-1">Items Redeemed</p>
+                <h3 class="text-3xl font-bold text-gray-900 mb-2" id="totalRedemptions">0</h3>
+                <div class="flex items-center text-sm">
+                    <span class="text-green-600 font-medium flex items-center gap-1">
+                        <i class="bi bi-arrow-up-short"></i> <span id="redemptionGrowth">0%</span>
+                    </span>
+                    <span class="text-gray-400 ml-2">vs last period</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+            <!-- Engagement Trend -->
+            <div class="card-modern p-6">
+                <h3 class="text-lg font-bold text-gray-900 mb-6">Engagement Trends</h3>
+                <div class="relative h-80">
+                    <canvas id="engagementChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Event Participation -->
+            <div class="card-modern p-6">
+                <h3 class="text-lg font-bold text-gray-900 mb-6">Event Participation</h3>
+                <div class="relative h-80">
+                    <canvas id="eventChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Popular Rewards - Redesigned -->
+            <div class="card-modern p-6 lg:col-span-1">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-lg font-bold text-gray-900">Popular Rewards</h3>
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-pink-100 text-pink-800">Top Redeemed</span>
+                </div>
+                <div id="popularRewardsList" class="space-y-3">
+                    <!-- Will be populated by JS -->
+                    <div class="text-center py-8 text-gray-500">
+                        <p class="text-sm">Loading reward data...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Activity Log -->
+            <div class="card-modern p-6 lg:col-span-2">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-lg font-bold text-gray-900">Recent System Activity</h3>
+                    <button onclick="toggleActivityLog()" class="text-sm text-blue-600 hover:text-blue-800 font-medium transition-colors" id="viewAllBtn">View All</button>
+                </div>
+                <div class="overflow-hidden">
+                    <table class="w-full">
+                        <thead class="bg-slate-50">
+                            <tr>
+                                <th class="px-4 py-3 text-left text-xs font-bold text-gray-500 uppercase">Time</th>
+                                <th class="px-4 py-3 text-left text-xs font-bold text-gray-500 uppercase">Action</th>
+                                <th class="px-4 py-3 text-left text-xs font-bold text-gray-500 uppercase">User</th>
+                                <th class="px-4 py-3 text-left text-xs font-bold text-gray-500 uppercase">Details</th>
+                            </tr>
+                        </thead>
+                        <tbody id="activityLogBody" class="divide-y divide-slate-100">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Chart Instances
+    let engagementChart = null;
+    let eventChart = null;
+
+    // State
+    let currentTimeRange = '7d';
+
+    document.addEventListener('DOMContentLoaded', () => {
+        initializeCharts();
+        loadAnalyticsData();
+    });
+
+    function updateTimeRange(range) {
+        currentTimeRange = range;
+        
+        // Update buttons
+        ['7d', '30d', '90d'].forEach(r => {
+            const btn = document.getElementById(`btn-${r}`);
+            if (r === range) {
+                btn.className = "px-4 py-2 rounded-md text-sm font-medium transition-colors bg-blue-50 text-blue-600";
+            } else {
+                btn.className = "px-4 py-2 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors";
+            }
+        });
+
+        loadAnalyticsData();
+    }
+
+    async function loadAnalyticsData() {
+        try {
+            // Get CSRF token from cookies for session-based auth
+            const csrftoken = getCookie('csrftoken');
+            const token = localStorage.getItem('access_token');
+            
+            const headers = {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrftoken
+            };
+            
+            if (token) {
+                headers['Authorization'] = `Bearer ${token}`;
+            }
+
+            const fetchOptions = {
+                method: 'GET',
+                headers: headers,
+                credentials: 'include'
+            };
+
+            // 1. Fetch Daily Analytics (Engagement)
+            const dateRange = getDatesFromRange(currentTimeRange);
+            const dailyRes = await fetch(`/api/analytics/daily/?start_date=${dateRange.start}&end_date=${dateRange.end}`, fetchOptions);
+            
+            if (!dailyRes.ok) {
+                console.error('Daily Analytics API error:', dailyRes.status, dailyRes.statusText);
+                if (dailyRes.status === 401) {
+                    console.error('Not authenticated. Please ensure you are logged in.');
+                }
+                const errorText = await dailyRes.text();
+                console.error('Error response:', errorText);
+                throw new Error(`API error: ${dailyRes.status}`);
+            }
+            
+            let dailyData = await dailyRes.json();
+            // Handle paginated response
+            if (dailyData.results) {
+                dailyData = dailyData.results;
+            }
+            console.log('Daily analytics data:', dailyData);
+
+            // 2. Fetch Event Stats
+            const eventRes = await fetch('/api/analytics/event/most_attended/', fetchOptions);
+            let eventData = eventRes.ok ? await eventRes.json() : [];
+            if (eventData.results) eventData = eventData.results;
+
+            // 3. Fetch Reward Stats
+            const rewardRes = await fetch('/api/analytics/reward/most_popular/', fetchOptions);
+            let rewardData = rewardRes.ok ? await rewardRes.json() : [];
+            if (rewardData.results) rewardData = rewardData.results;
+
+            updateDashboard(dailyData, eventData, rewardData);
+
+        } catch (error) {
+            console.error('Error loading analytics:', error);
+            // Show a fallback message
+            document.getElementById('totalUsers').textContent = 'Error loading data';
+        }
+    }
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    function getDatesFromRange(range) {
+        const end = new Date();
+        const start = new Date();
+        
+        if (range === '90d') start.setDate(end.getDate() - 90);
+        else if (range === '30d') start.setDate(end.getDate() - 30);
+        else start.setDate(end.getDate() - 7);
+        
+        return {
+            start: start.toISOString().split('T')[0],
+            end: end.toISOString().split('T')[0]
+        };
+    }
+
+    function updateDashboard(dailyData, eventData, rewardData) {
+        // Update Key Metrics from DailyAnalytics model
+        
+        if (Array.isArray(dailyData)) {
+            // Calculate aggregates for the period
+            const totalActiveUsers = dailyData.reduce((sum, day) => sum + (day.total_active_citizens || 0), 0);
+            const totalNewUsers = dailyData.reduce((sum, day) => sum + (day.new_citizens_registered || 0), 0);
+            const totalRedemptions = dailyData.reduce((sum, day) => sum + (day.total_redemptions || 0), 0);
+            const totalPoints = dailyData.reduce((sum, day) => sum + (day.total_points_earned || 0), 0);
+            
+            // Calculate growth rates
+            let activeEngagementRate = 0;
+            let newUsersGrowth = 0;
+            let redemptionGrowth = 0;
+            
+            if (dailyData.length > 1) {
+                const lastDay = dailyData[dailyData.length - 1];
+                const prevDay = dailyData[dailyData.length - 2];
+                
+                if (prevDay.total_active_citizens > 0) {
+                    activeEngagementRate = Math.round(((lastDay.total_active_citizens - prevDay.total_active_citizens) / prevDay.total_active_citizens) * 100);
+                }
+                if (prevDay.new_citizens_registered > 0) {
+                    newUsersGrowth = Math.round(((lastDay.new_citizens_registered - prevDay.new_citizens_registered) / prevDay.new_citizens_registered) * 100);
+                }
+                if (prevDay.total_redemptions > 0) {
+                    redemptionGrowth = Math.round(((lastDay.total_redemptions - prevDay.total_redemptions) / prevDay.total_redemptions) * 100);
+                }
+            }
+            
+            // Update metric cards
+            document.getElementById('totalUsers').textContent = totalNewUsers;
+            document.getElementById('newUsersGrowth').textContent = Math.abs(newUsersGrowth) + '%';
+            document.getElementById('activeEngagement').textContent = Math.round((totalActiveUsers / (dailyData.length || 1)));
+            document.getElementById('engagementGrowth').textContent = Math.abs(activeEngagementRate) + '%';
+            document.getElementById('totalPoints').textContent = totalPoints.toLocaleString();
+            document.getElementById('totalRedemptions').textContent = totalRedemptions;
+            document.getElementById('redemptionGrowth').textContent = Math.abs(redemptionGrowth) + '%';
+            
+            // Update Engagement Chart
+            updateEngagementChart(dailyData);
+        }
+
+        // Update Event Chart
+        if (eventData) {
+            updateEventChart(eventData);
+        }
+
+        // Update Rewards Chart
+        if (rewardData) {
+            updateRewardsChart(rewardData);
+        }
+
+        // Mock Activity Log (Replace with real API call if available)
+        updateActivityLog();
+    }
+
+    function initializeCharts() {
+        // Engagement Chart
+        const ctx1 = document.getElementById('engagementChart').getContext('2d');
+        engagementChart = new Chart(ctx1, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Active Users',
+                    data: [],
+                    borderColor: '#3B82F6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+
+        // Event Chart
+        const ctx2 = document.getElementById('eventChart').getContext('2d');
+        eventChart = new Chart(ctx2, {
+            type: 'bar',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Participants',
+                    data: [],
+                    backgroundColor: '#8B5CF6',
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+    }
+
+    function updateEngagementChart(data) {
+        // Assuming data is sorted by date
+        const labels = data.map(d => new Date(d.date).toLocaleDateString(undefined, {month:'short', day:'numeric'}));
+        const values = data.map(d => d.total_event_attendances || 0);
+
+        engagementChart.data.labels = labels;
+        engagementChart.data.datasets[0].data = values;
+        engagementChart.update();
+    }
+
+    function updateEventChart(data) {
+        // Assuming data is { "Event A": 10, "Event B": 20 } or similar list
+        // Adjust based on actual API response structure
+        let labels = [];
+        let values = [];
+
+        if (Array.isArray(data)) {
+            labels = data.map(d => d.title || d.event_name);
+            values = data.map(d => d.participant_count || d.count);
+        } else {
+            labels = Object.keys(data);
+            values = Object.values(data);
+        }
+
+        eventChart.data.labels = labels.slice(0, 5); // Top 5
+        eventChart.data.datasets[0].data = values.slice(0, 5);
+        eventChart.update();
+    }
+
+    function updateRewardsChart(data) {
+        // Instead of using a chart, render as a clean list
+        let rewardsList = [];
+
+        if (Array.isArray(data)) {
+            rewardsList = data.map(d => ({
+                name: d.name || d.item_name,
+                count: d.redemption_count || d.count || d.total_redeemed || 0
+            }));
+        }
+
+        // Sort by count descending
+        rewardsList.sort((a, b) => b.count - a.count);
+
+        // Render the list
+        const container = document.getElementById('popularRewardsList');
+        if (rewardsList.length === 0) {
+            container.innerHTML = `
+                <div class="text-center py-8 text-gray-500">
+                    <p class="text-sm">No reward redemption data available yet</p>
+                </div>
+            `;
+            return;
+        }
+
+        const maxCount = Math.max(...rewardsList.map(r => r.count));
+        const badgeColors = [
+            '#3B82F6', // blue
+            '#8B5CF6', // purple
+            '#EC4899', // pink
+            '#F97316', // orange
+            '#10B981', // green
+            '#6366F1', // indigo
+            '#EF4444', // red
+            '#06B6D4'  // cyan
+        ];
+        
+        container.innerHTML = rewardsList.slice(0, 8).map((reward, index) => {
+            const percentage = (reward.count / maxCount) * 100;
+            const badgeColor = badgeColors[index % badgeColors.length];
+            
+            return `
+                <div class="flex items-center gap-3 p-3 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors">
+                    <div class="flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center text-white font-bold text-sm" style="background-color: ${badgeColor}">
+                        ${index + 1}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-medium text-gray-900 truncate">${reward.name}</p>
+                        <div class="mt-1 bg-gray-200 rounded-full h-2 overflow-hidden">
+                            <div class="h-full transition-all" style="width: ${percentage}%; background-color: ${badgeColor};"></div>
+                        </div>
+                    </div>
+                    <div class="text-right flex-shrink-0">
+                        <p class="text-sm font-bold text-gray-900">${reward.count}</p>
+                        <p class="text-xs text-gray-500">redeemed</p>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function updateActivityLog() {
+        // Mock data for visual demonstration
+        const mockLogs = [
+            { time: '10 mins ago', action: 'Event Created', user: 'Staff Admin', details: 'Created "Community Cleanup"' },
+            { time: '25 mins ago', action: 'Redemption', user: 'John Doe', details: 'Redeemed "Rice 5kg"' },
+            { time: '1 hour ago', action: 'New User', user: 'Jane Smith', details: 'Registered via Mobile' },
+            { time: '2 hours ago', action: 'Attendance', user: 'Mike Ross', details: 'Checked in at "Health Drive"' },
+            { time: '3 hours ago', action: 'Points Awarded', user: 'Alice Johnson', details: 'Earned 50 points at "Cleanup Drive"' },
+            { time: '4 hours ago', action: 'Redemption', user: 'Bob Wilson', details: 'Redeemed "Coffee Voucher"' },
+            { time: '5 hours ago', action: 'Event Updated', user: 'Staff Admin', details: 'Updated "Health Drive" location' },
+            { time: '6 hours ago', action: 'New User', user: 'Carol Martinez', details: 'Registered via Web' },
+        ];
+
+        const tbody = document.getElementById('activityLogBody');
+        
+        // Show only 4 items by default
+        const displayCount = tbody.getAttribute('data-show-all') === 'true' ? mockLogs.length : 4;
+        
+        tbody.innerHTML = mockLogs.slice(0, displayCount).map(log => `
+            <tr class="hover:bg-slate-50 transition-colors">
+                <td class="px-4 py-3 text-sm text-gray-500">${log.time}</td>
+                <td class="px-4 py-3 text-sm font-medium text-gray-900">${log.action}</td>
+                <td class="px-4 py-3 text-sm text-gray-600">${log.user}</td>
+                <td class="px-4 py-3 text-sm text-gray-500">${log.details}</td>
+            </tr>
+        `).join('');
+    }
+
+    function toggleActivityLog() {
+        const tbody = document.getElementById('activityLogBody');
+        const btn = document.getElementById('viewAllBtn');
+        const isShowingAll = tbody.getAttribute('data-show-all') === 'true';
+        
+        tbody.setAttribute('data-show-all', !isShowingAll);
+        btn.textContent = isShowingAll ? 'View All' : 'View Less';
+        
+        updateActivityLog();
+    }
+</script>
+{% endblock %}

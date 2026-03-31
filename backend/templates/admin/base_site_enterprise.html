@@ -1,0 +1,464 @@
+{% extends "admin/base.html" %}
+
+{% load static %}
+
+{% block title %}Community Reward System - Enterprise Admin Dashboard{% endblock %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/admin_enterprise.css' %}">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect fill='%233B82F6' width='100' height='100'/%3E%3Ctext x='50' y='70' font-size='60' fill='white' text-anchor='middle' font-weight='bold'%3ERS%3C/text%3E%3C/svg%3E">
+    <style>
+        /* ============================================================
+           ENTERPRISE ADMIN ENHANCEMENTS
+           ============================================================ */
+        
+        .admin-interface {
+            display: flex;
+            min-height: 100vh;
+            background-color: var(--gray-light);
+        }
+        
+        .admin-sidebar {
+            width: 280px;
+            background: linear-gradient(180deg, var(--charcoal) 0%, #0F172A 100%);
+            color: var(--white);
+            padding: var(--spacing-lg);
+            box-shadow: var(--shadow-lg);
+            overflow-y: auto;
+            position: fixed;
+            height: 100vh;
+            top: 0;
+            left: 0;
+            z-index: 100;
+        }
+        
+        .admin-main {
+            flex: 1;
+            margin-left: 280px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .admin-header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: var(--white);
+            padding: var(--spacing-lg) var(--spacing-xl);
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .admin-header-brand {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-md);
+        }
+        
+        .admin-header-logo {
+            width: 40px;
+            height: 40px;
+            border-radius: var(--radius-md);
+            background: rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: var(--font-size-xl);
+        }
+        
+        .admin-header-title {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .admin-header-title h1 {
+            font-size: var(--font-size-xl);
+            font-weight: 700;
+            margin: 0;
+        }
+        
+        .admin-header-title small {
+            opacity: 0.9;
+            font-size: var(--font-size-sm);
+        }
+        
+        .admin-user-menu {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-md);
+        }
+        
+        .admin-content {
+            flex: 1;
+            padding: var(--spacing-xl);
+            overflow-y: auto;
+        }
+        
+        /* Dashboard Statistics Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: var(--spacing-lg);
+            margin-bottom: var(--spacing-xl);
+        }
+        
+        .stat-card {
+            background-color: var(--white);
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-lg);
+            box-shadow: var(--shadow-md);
+            border-left: 4px solid var(--primary);
+            transition: var(--transition);
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+        }
+        
+        .stat-card-title {
+            font-size: var(--font-size-sm);
+            color: var(--slate);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: var(--spacing-sm);
+            font-weight: 600;
+        }
+        
+        .stat-card-value {
+            font-size: var(--font-size-2xl);
+            font-weight: 700;
+            color: var(--charcoal);
+            margin-bottom: var(--spacing-sm);
+        }
+        
+        .stat-card-trend {
+            font-size: var(--font-size-sm);
+            color: var(--success);
+        }
+        
+        /* Enhanced Table Design */
+        .list-table-wrapper {
+            background-color: var(--white);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+            overflow: hidden;
+            margin-bottom: var(--spacing-lg);
+        }
+        
+        .list-table-header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: var(--white);
+            padding: var(--spacing-lg);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .list-table-header h2 {
+            margin: 0;
+            font-size: var(--font-size-xl);
+            font-weight: 700;
+        }
+        
+        .list-table-controls {
+            display: flex;
+            gap: var(--spacing-md);
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        
+        /* Action Buttons with Icons */
+        .action-button {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--spacing-sm);
+            padding: var(--spacing-sm) var(--spacing-md);
+            background-color: var(--primary);
+            color: var(--white);
+            border: none;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            font-weight: 600;
+            font-size: var(--font-size-sm);
+            transition: var(--transition);
+            text-decoration: none;
+        }
+        
+        .action-button:hover {
+            background-color: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+        
+        .action-button-danger {
+            background-color: var(--danger);
+        }
+        
+        .action-button-danger:hover {
+            background-color: #DC2626;
+        }
+        
+        .action-button-success {
+            background-color: var(--success);
+        }
+        
+        .action-button-success:hover {
+            background-color: #059669;
+        }
+        
+        /* Enhanced Form Design */
+        .form-container {
+            background-color: var(--white);
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-xl);
+            box-shadow: var(--shadow-md);
+        }
+        
+        .form-header {
+            border-bottom: 2px solid var(--primary);
+            padding-bottom: var(--spacing-lg);
+            margin-bottom: var(--spacing-lg);
+        }
+        
+        .form-header h1 {
+            color: var(--charcoal);
+            font-size: var(--font-size-2xl);
+            margin: 0;
+        }
+        
+        .fieldset-with-icon {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-md);
+            margin-bottom: var(--spacing-lg);
+        }
+        
+        .fieldset-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: var(--radius-md);
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: var(--white);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: var(--font-size-lg);
+        }
+        
+        /* Color-Coded Status Indicators */
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--spacing-xs);
+            padding: var(--spacing-xs) var(--spacing-md);
+            border-radius: var(--radius-full);
+            font-size: var(--font-size-sm);
+            font-weight: 600;
+        }
+        
+        .status-success {
+            background-color: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+            border: 1px solid var(--success);
+        }
+        
+        .status-success::before {
+            content: '●';
+        }
+        
+        .status-warning {
+            background-color: rgba(245, 158, 11, 0.1);
+            color: var(--warning);
+            border: 1px solid var(--warning);
+        }
+        
+        .status-warning::before {
+            content: '⚠';
+        }
+        
+        .status-danger {
+            background-color: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+            border: 1px solid var(--danger);
+        }
+        
+        .status-danger::before {
+            content: '×';
+        }
+        
+        .status-pending {
+            background-color: rgba(59, 130, 246, 0.1);
+            color: var(--primary);
+            border: 1px solid var(--primary);
+        }
+        
+        .status-pending::before {
+            content: '◐';
+        }
+        
+        /* Enhanced Pagination */
+        .pagination-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: var(--spacing-sm);
+            margin: var(--spacing-lg) 0;
+            padding: var(--spacing-lg);
+            background-color: var(--gray-light);
+            border-radius: var(--radius-md);
+        }
+        
+        .pagination-info {
+            font-size: var(--font-size-sm);
+            color: var(--slate);
+            margin-right: var(--spacing-md);
+        }
+        
+        /* Responsive Adjustments */
+        @media (max-width: 1024px) {
+            .admin-sidebar {
+                width: 240px;
+            }
+            
+            .admin-main {
+                margin-left: 240px;
+            }
+            
+            .admin-header {
+                padding: var(--spacing-md) var(--spacing-lg);
+            }
+            
+            .admin-content {
+                padding: var(--spacing-lg);
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .admin-sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+            }
+            
+            .admin-main {
+                margin-left: 0;
+            }
+            
+            .admin-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: var(--spacing-md);
+            }
+            
+            .admin-user-menu {
+                width: 100%;
+                justify-content: flex-start;
+            }
+            
+            .list-table-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: var(--spacing-md);
+            }
+            
+            .list-table-controls {
+                width: 100%;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        /* Print Styles */
+        @media print {
+            .admin-sidebar,
+            .admin-header,
+            .list-table-controls {
+                display: none !important;
+            }
+            
+            .admin-main {
+                margin-left: 0;
+            }
+            
+            .admin-content {
+                padding: 0;
+            }
+        }
+    </style>
+{% endblock %}
+
+{% block bodyclass %}admin-body{% endblock %}
+
+{% block content %}
+<div class="admin-interface">
+    <!-- Sidebar Navigation -->
+    <aside class="admin-sidebar">
+        <div style="padding: var(--spacing-md); border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: var(--spacing-lg);">
+            <h2 style="margin: 0; font-size: var(--font-size-lg); font-weight: 700;">RS Admin</h2>
+            <p style="margin: var(--spacing-xs) 0 0 0; opacity: 0.8; font-size: var(--font-size-sm);">Reward System</p>
+        </div>
+        
+        <!-- Navigation Items -->
+        {% if app_list %}
+            {% for app in app_list %}
+                <div style="margin-bottom: var(--spacing-lg);">
+                    <h3 style="color: rgba(255,255,255,0.7); font-size: var(--font-size-sm); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: var(--spacing-md); font-weight: 600;">
+                        {{ app.name }}
+                    </h3>
+                    <ul style="list-style: none;">
+                        {% for model in app.models %}
+                            <li style="margin-bottom: var(--spacing-sm);">
+                                <a href="{{ model.admin_url }}" style="padding: var(--spacing-sm) var(--spacing-md); display: block; border-radius: var(--radius-md); color: rgba(255,255,255,0.8); transition: var(--transition);" onmouseover="this.style.backgroundColor='rgba(59,130,246,0.2)'; this.style.color='var(--white)'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='rgba(255,255,255,0.8)'">
+                                    {{ model.name }}
+                                </a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endfor %}
+        {% endif %}
+    </aside>
+    
+    <!-- Main Content Area -->
+    <div class="admin-main">
+        <!-- Header -->
+        <header class="admin-header">
+            <div class="admin-header-brand">
+                <div class="admin-header-logo">RS</div>
+                <div class="admin-header-title">
+                    <h1>Community Reward System</h1>
+                    <small>Enterprise Administration Dashboard</small>
+                </div>
+            </div>
+            <div class="admin-user-menu">
+                {% if user.is_active and user.is_staff %}
+                    <span style="color: rgba(255,255,255,0.8); font-size: var(--font-size-sm);">Welcome, <strong>{{ user.first_name|default:user.username }}</strong></span>
+                    <a href="{% url 'admin:logout' %}" style="color: var(--white); padding: var(--spacing-sm) var(--spacing-md); border-radius: var(--radius-md); background-color: rgba(255,255,255,0.1); transition: var(--transition);" onmouseover="this.style.backgroundColor='rgba(255,255,255,0.2)'" onmouseout="this.style.backgroundColor='rgba(255,255,255,0.1)'">Logout</a>
+                {% endif %}
+            </div>
+        </header>
+        
+        <!-- Main Content -->
+        <main class="admin-content">
+            {{ block.super }}
+        </main>
+    </div>
+</div>
+{% endblock %}
+
+{% block footer %}
+<footer style="background-color: var(--gray-light); padding: var(--spacing-lg); text-align: center; color: var(--slate); font-size: var(--font-size-sm); margin-top: var(--spacing-xl); border-top: 1px solid var(--gray-border);">
+    <p>Community Reward System v2.0 | Enterprise Administration Platform | © 2025</p>
+</footer>
+{% endblock %}

@@ -1,0 +1,1215 @@
+{% extends 'base_citizen.html' %}
+{% load static %}
+{% block title %}My Profile - Citizen{% endblock %}
+
+{% block extra_css %}
+<style>
+.achievement-badge {
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+
+.achievement-badge:hover {
+    transform: scale(1.1);
+}
+
+.badge-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    border: 3px solid;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 0.5rem;
+    background: white;
+    font-size: 1.5rem;
+}
+
+.badge-name {
+    display: block;
+    font-size: 0.65rem;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+/* Citizen Card Styles */
+.citizen-card {
+    background: linear-gradient(135deg, #1a3a52 0%, #0d1f2d 50%, #1a3a52 100%);
+    border-radius: 1.5rem;
+    padding: 2.5rem;
+    color: white;
+    position: relative;
+    overflow: hidden;
+    border: 3px solid #d4af37;
+    box-shadow: 
+        inset 0 0 30px rgba(212, 175, 55, 0.1),
+        0 10px 40px rgba(0, 0, 0, 0.3),
+        0 0 0 1px rgba(212, 175, 55, 0.2);
+}
+
+.citizen-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: 
+        repeating-linear-gradient(
+            90deg,
+            transparent,
+            transparent 2px,
+            rgba(212, 175, 55, 0.05) 2px,
+            rgba(212, 175, 55, 0.05) 4px
+        ),
+        repeating-linear-gradient(
+            0deg,
+            transparent,
+            transparent 2px,
+            rgba(212, 175, 55, 0.03) 2px,
+            rgba(212, 175, 55, 0.03) 4px
+        );
+    pointer-events: none;
+}
+
+.citizen-card::after {
+    content: '';
+    position: absolute;
+    top: -50px;
+    right: -50px;
+    width: 300px;
+    height: 300px;
+    background: radial-gradient(circle, rgba(212, 175, 55, 0.1) 0%, transparent 70%);
+    border-radius: 50%;
+    filter: blur(40px);
+}
+
+.citizen-card-content {
+    position: relative;
+    z-index: 2;
+}
+
+.citizen-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 2px solid rgba(212, 175, 55, 0.3);
+}
+
+.citizen-card-avatar {
+    width: 90px;
+    height: 90px;
+    background: linear-gradient(135deg, rgba(212, 175, 55, 0.2) 0%, rgba(212, 175, 55, 0.1) 100%);
+    border: 4px solid #d4af37;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.8rem;
+    box-shadow: 
+        inset 0 0 20px rgba(212, 175, 55, 0.2),
+        0 0 30px rgba(212, 175, 55, 0.15);
+}
+
+.citizen-card-chip {
+    background: linear-gradient(135deg, rgba(212, 175, 55, 0.25) 0%, rgba(212, 175, 55, 0.15) 100%);
+    border: 2px solid #d4af37;
+    border-radius: 0.75rem;
+    padding: 0.6rem 1.2rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    box-shadow: 0 4px 15px rgba(212, 175, 55, 0.2);
+}
+
+.citizen-card-body {
+    margin-bottom: 2rem;
+}
+
+.citizen-card-name {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    color: #f5f5f5;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+    letter-spacing: 0.5px;
+}
+
+.citizen-card-id {
+    font-size: 0.95rem;
+    opacity: 0.85;
+    margin-bottom: 1.5rem;
+    color: #d4af37;
+    font-weight: 600;
+}
+
+.citizen-card-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+    margin-top: 2rem;
+    padding-top: 2rem;
+    border-top: 2px solid rgba(212, 175, 55, 0.3);
+}
+
+.citizen-card-stat {
+    text-align: center;
+}
+
+.citizen-card-stat-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    display: block;
+}
+
+.citizen-card-stat-label {
+    font-size: 0.75rem;
+    opacity: 0.8;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.citizen-card-personal-info {
+    margin-top: 2rem;
+    padding-top: 2rem;
+    border-top: 2px solid rgba(212, 175, 55, 0.3);
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.5rem;
+}
+
+.citizen-card-info-item {
+    display: flex;
+    flex-direction: column;
+}
+
+.citizen-card-info-label {
+    font-size: 0.75rem;
+    opacity: 0.7;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.4rem;
+    color: #d4af37;
+    font-weight: 600;
+}
+
+.citizen-card-info-value {
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: #f5f5f5;
+}
+
+.citizen-card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.85rem;
+    opacity: 0.9;
+}
+
+/* Print Styles */
+@media print {
+    * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        color-adjust: exact !important;
+    }
+    body {
+        margin: 0;
+        padding: 0;
+        background: white;
+        color: black;
+    }
+    .no-print {
+        display: none !important;
+    }
+    .citizen-card {
+        box-shadow: 
+            inset 0 0 30px rgba(212, 175, 55, 0.1),
+            0 10px 40px rgba(0, 0, 0, 0.3),
+            0 0 0 1px rgba(212, 175, 55, 0.2) !important;
+        page-break-after: avoid !important;
+        background: linear-gradient(135deg, #1a3a52 0%, #0d1f2d 50%, #1a3a52 100%) !important;
+        background-image: linear-gradient(135deg, #1a3a52 0%, #0d1f2d 50%, #1a3a52 100%) !important;
+        color: white !important;
+        border: 3px solid #d4af37 !important;
+        padding: 2.5rem !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+    .citizen-card::before {
+        display: block !important;
+        background: 
+            repeating-linear-gradient(
+                90deg,
+                transparent,
+                transparent 2px,
+                rgba(212, 175, 55, 0.05) 2px,
+                rgba(212, 175, 55, 0.05) 4px
+            ),
+            repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(212, 175, 55, 0.03) 2px,
+                rgba(212, 175, 55, 0.03) 4px
+            ) !important;
+    }
+    .citizen-card::after {
+        display: block !important;
+        background: radial-gradient(circle, rgba(212, 175, 55, 0.1) 0%, transparent 70%) !important;
+    }
+    .citizen-card-content {
+        color: white !important;
+    }
+    .citizen-card-header {
+        border-bottom: 2px solid rgba(212, 175, 55, 0.3) !important;
+        color: white !important;
+    }
+    .citizen-card-avatar {
+        background: linear-gradient(135deg, rgba(212, 175, 55, 0.2) 0%, rgba(212, 175, 55, 0.1) 100%) !important;
+        border: 4px solid #d4af37 !important;
+        color: white !important;
+        box-shadow: 
+            inset 0 0 20px rgba(212, 175, 55, 0.2),
+            0 0 30px rgba(212, 175, 55, 0.15) !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+    .citizen-card-chip {
+        background: linear-gradient(135deg, rgba(212, 175, 55, 0.25) 0%, rgba(212, 175, 55, 0.15) 100%) !important;
+        border: 2px solid #d4af37 !important;
+        color: white !important;
+        box-shadow: 0 4px 15px rgba(212, 175, 55, 0.2) !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+    .citizen-card-body {
+        color: white !important;
+    }
+    .citizen-card-name {
+        color: #f5f5f5 !important;
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3) !important;
+        font-size: 2rem !important;
+        font-weight: 700 !important;
+    }
+    .citizen-card-id {
+        color: #d4af37 !important;
+        font-weight: 600 !important;
+    }
+    .citizen-card-stats {
+        border-top: 2px solid rgba(212, 175, 55, 0.3) !important;
+        color: white !important;
+    }
+    .citizen-card-stat {
+        color: white !important;
+    }
+    .citizen-card-stat-value {
+        color: #d4af37 !important;
+    }
+    .citizen-card-stat-label {
+        color: white !important;
+    }
+    .citizen-card-personal-info {
+        border-top: 2px solid rgba(212, 175, 55, 0.3) !important;
+        color: white !important;
+    }
+    .citizen-card-info-item {
+        color: white !important;
+    }
+    .citizen-card-info-label {
+        color: #d4af37 !important;
+    }
+    .citizen-card-info-value {
+        color: #f5f5f5 !important;
+    }
+    .p-4 {
+        padding: 0 !important;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="p-4 bg-light min-vh-100">
+    <!-- Enhanced Header -->
+    <div class="mb-5" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%); border-radius: 1.5rem; padding: 3rem 2rem; color: white; position: relative; overflow: hidden;">
+        <div style="position: absolute; top: -50px; right: -50px; width: 200px; height: 200px; background: rgba(255,255,255,0.1); border-radius: 50%; filter: blur(40px);"></div>
+        <div class="d-flex justify-content-between align-items-center position-relative z-1">
+            <div>
+                <h1 class="mb-2 fw-bold" style="font-size: 2.5rem;">👤 My Profile</h1>
+                <p class="mb-0 fs-6" style="opacity: 0.95;">Manage your account information and view your citizen card</p>
+            </div>
+            <div class="no-print">
+                <button class="btn" onclick="printCitizenCard()" style="background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.5); backdrop-filter: blur(10px); border-radius: 0.75rem; font-weight: 600; padding: 0.75rem 1.5rem;">
+                    🖨️ Print Card
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Profile Information -->
+        <div class="col-lg-8">
+            <!-- Citizen Card -->
+            <div class="card citizen-card shadow-lg mb-5" id="citizenCard">
+                <div class="citizen-card-content">
+                    <div class="citizen-card-header">
+                        <div style="position: relative; cursor: pointer;" onclick="openProfilePictureModal()">
+                            <img id="cardAvatarImage" src="" alt="Profile Picture" style="width: 80px; height: 80px; border-radius: 50%; border: 3px solid white; object-fit: cover; display: none;">
+                            <div id="cardAvatarDefault" class="citizen-card-avatar">👤</div>
+                            <div style="position: absolute; bottom: 0; right: 0; background: rgba(255,255,255,0.3); border: 2px solid white; border-radius: 50%; padding: 0.5rem; backdrop-filter: blur(10px);">
+                                📷
+                            </div>
+                        </div>
+                        <div class="citizen-card-chip">COMMUNITY MEMBER</div>
+                    </div>
+                    
+                    <div class="citizen-card-body">
+                        <div class="citizen-card-name" id="cardFullName">Loading...</div>
+                        <div class="citizen-card-id">ID: <span id="cardUserId">-</span></div>
+                        <div id="cardVerificationStatus" style="display: none;">
+                            <span class="badge" style="background: rgba(255,255,255,0.3); border: 1px solid rgba(255,255,255,0.8); padding: 0.4rem 0.8rem; border-radius: 0.4rem;">✓ VERIFIED</span>
+                        </div>
+                    </div>
+
+                    <div class="citizen-card-stats">
+                        <div class="citizen-card-stat">
+                            <span class="citizen-card-stat-value" id="cardPoints">0</span>
+                            <span class="citizen-card-stat-label">Points</span>
+                        </div>
+                        <div class="citizen-card-stat">
+                            <span class="citizen-card-stat-value" id="cardEvents">0</span>
+                            <span class="citizen-card-stat-label">Events</span>
+                        </div>
+                        <div class="citizen-card-stat">
+                            <span class="citizen-card-stat-value" id="cardBadges">0</span>
+                            <span class="citizen-card-stat-label">Badges</span>
+                        </div>
+                    </div>
+
+                    <!-- Personal Information Section -->
+                    <div class="citizen-card-personal-info">
+                        <div class="citizen-card-info-item">
+                            <span class="citizen-card-info-label">📱 Contact</span>
+                            <span class="citizen-card-info-value" id="cardPhone">-</span>
+                        </div>
+                        <div class="citizen-card-info-item">
+                            <span class="citizen-card-info-label">🎂 Birthday</span>
+                            <span class="citizen-card-info-value" id="cardBirthday">-</span>
+                        </div>
+                        <div class="citizen-card-info-item">
+                            <span class="citizen-card-info-label">📅 Age</span>
+                            <span class="citizen-card-info-value" id="cardAge">-</span>
+                        </div>
+                        <div class="citizen-card-info-item">
+                            <span class="citizen-card-info-label">📍 Address</span>
+                            <span class="citizen-card-info-value" id="cardAddress">-</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Account Status Card -->
+            <div class="card border-0 shadow-lg mb-4" style="border-radius: 1.5rem; overflow: hidden;">
+                <div style="background: linear-gradient(135deg, #f5f7fa 0%, #fafbfc 100%); padding: 1.5rem; border-bottom: 1px solid #e5e7eb;">
+                    <h5 class="mb-0 fw-bold">📊 Account Status</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <strong style="color: #374151;">Verification Status:</strong>
+                                <span id="verificationStatus" class="badge" style="margin-left: 0.5rem; padding: 0.5rem 1rem; border-radius: 0.5rem; font-weight: 600;"></span>
+                            </div>
+                            <div id="verificationMessage"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <strong style="color: #374151;">Points Balance:</strong>
+                                <h3 class="mb-0" style="color: #667eea; margin-top: 0.5rem;">
+                                    ⭐ <span id="pointsBalance">0</span>
+                                </h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Personal Information -->
+            <div class="card border-0 shadow-lg mb-4" style="border-radius: 1.5rem; overflow: hidden;">
+                <div class="d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, #f5f7fa 0%, #fafbfc 100%); padding: 1.5rem; border-bottom: 1px solid #e5e7eb;">
+                    <h5 class="mb-0 fw-bold">✏️ Personal Information</h5>
+                    <button class="btn btn-sm no-print" onclick="toggleEdit()" id="editBtn" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 0.5rem; font-weight: 600;">
+                        ✎ Edit
+                    </button>
+                </div>
+                <div class="card-body p-4">
+                    <!-- Profile Picture Section -->
+                    <div class="mb-4 p-3" style="background: #f9fafb; border-radius: 1rem; border: 2px dashed #e5e7eb;">
+                        <div class="d-flex align-items-center gap-3">
+                            <div style="position: relative;">
+                                <img id="profilePicturePreview" src="" alt="Profile Picture" style="width: 100px; height: 100px; border-radius: 1rem; object-fit: cover; display: none; border: 3px solid #667eea;">
+                                <div id="profilePictureDefault" style="width: 100px; height: 100px; border-radius: 1rem; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; display: flex; align-items: center; justify-content: center; font-size: 2.5rem;">
+                                    👤
+                                </div>
+                            </div>
+                            <div class="flex-grow-1">
+                                <h6 class="fw-bold mb-2" style="color: #374151;">📷 Profile Picture</h6>
+                                <p class="mb-2 small" style="color: #6b7280;">Upload a photo to personalize your profile. Max 5MB, JPG/PNG/WebP.</p>
+                                <div class="d-flex gap-2">
+                                    <button type="button" class="btn btn-sm no-print" onclick="document.getElementById('profilePictureInput').click()" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 0.5rem; font-weight: 600;">
+                                        ✏️ Upload
+                                    </button>
+                                    <button type="button" class="btn btn-sm no-print" id="removeProfilePictureBtn" onclick="removeProfilePicture()" style="background: #fef2f2; color: #991b1b; border: 2px solid #fecaca; border-radius: 0.5rem; font-weight: 600; display: none;">
+                                        🗑️ Remove
+                                    </button>
+                                </div>
+                                <input type="file" id="profilePictureInput" accept="image/*" style="display: none;" onchange="handleProfilePictureUpload(event)">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <form id="profileForm">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-600" style="font-weight: 600;">First Name</label>
+                                <input type="text" class="form-control" id="firstName" disabled style="border-radius: 0.75rem; border: 2px solid #e5e7eb;">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-600" style="font-weight: 600;">Last Name</label>
+                                <input type="text" class="form-control" id="lastName" disabled style="border-radius: 0.75rem; border: 2px solid #e5e7eb;">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-600" style="font-weight: 600;">Email</label>
+                                <input type="email" class="form-control" id="email" disabled style="border-radius: 0.75rem; border: 2px solid #e5e7eb;">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-600" style="font-weight: 600;">Phone Number</label>
+                                <input type="tel" class="form-control" id="phoneNumber" disabled style="border-radius: 0.75rem; border: 2px solid #e5e7eb;">
+                            </div>
+                            <div class="col-12 mb-3">
+                                <label class="form-label fw-600" style="font-weight: 600;">Address</label>
+                                <textarea class="form-control" id="address" rows="2" disabled style="border-radius: 0.75rem; border: 2px solid #e5e7eb;"></textarea>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-600" style="font-weight: 600;">Date of Birth</label>
+                                <input type="date" class="form-control" id="dateOfBirth" disabled style="border-radius: 0.75rem; border: 2px solid #e5e7eb;">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-600" style="font-weight: 600;">Gender</label>
+                                <select class="form-select" id="gender" disabled style="border-radius: 0.75rem; border: 2px solid #e5e7eb;">
+                                    <option value="">Select Gender</option>
+                                    <option value="M">Male</option>
+                                    <option value="F">Female</option>
+                                    <option value="O">Other</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div id="formActions" style="display: none;">
+                            <hr style="border-color: #e5e7eb;">
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 0.75rem; font-weight: 600;">
+                                    ✓ Save Changes
+                                </button>
+                                <button type="button" class="btn" onclick="cancelEdit()" style="background: #f3f4f6; color: #374151; border: none; border-radius: 0.75rem; font-weight: 600;">
+                                    ✕ Cancel
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Change Password -->
+            <div class="card border-0 shadow-lg mb-4" style="border-radius: 1.5rem; overflow: hidden;">
+                <div style="background: linear-gradient(135deg, #f5f7fa 0%, #fafbfc 100%); padding: 1.5rem; border-bottom: 1px solid #e5e7eb;">
+                    <h5 class="mb-0 fw-bold">🔐 Change Password</h5>
+                </div>
+                <div class="card-body p-4">
+                    <form id="passwordForm">
+                        <div class="mb-3">
+                            <label class="form-label fw-600" style="font-weight: 600;">Current Password</label>
+                            <input type="password" class="form-control" id="currentPassword" style="border-radius: 0.75rem; border: 2px solid #e5e7eb;">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-600" style="font-weight: 600;">New Password</label>
+                            <input type="password" class="form-control" id="newPassword" style="border-radius: 0.75rem; border: 2px solid #e5e7eb;">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-600" style="font-weight: 600;">Confirm New Password</label>
+                            <input type="password" class="form-control" id="confirmPassword" style="border-radius: 0.75rem; border: 2px solid #e5e7eb;">
+                        </div>
+                        <button type="submit" class="btn" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 0.75rem; font-weight: 600;">
+                            🔑 Update Password
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics Sidebar -->
+        <div class="col-lg-4">
+            <!-- Activity Summary -->
+            <div class="card border-0 shadow-lg mb-4" style="border-radius: 1.5rem; overflow: hidden;">
+                <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 1.5rem;">
+                    <h5 class="mb-0 fw-bold">📈 Activity Summary</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="mb-3 pb-3" style="border-bottom: 1px solid #e5e7eb;">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span style="color: #374151;">📅 Events Attended</span>
+                            <strong style="color: #667eea; font-size: 1.1rem;" id="eventsAttended">0</strong>
+                        </div>
+                    </div>
+                    <div class="mb-3 pb-3" style="border-bottom: 1px solid #e5e7eb;">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span style="color: #374151;">⭐ Total Points Earned</span>
+                            <strong style="color: #f59e0b; font-size: 1.1rem;" id="totalPointsEarned">0</strong>
+                        </div>
+                    </div>
+                    <div class="mb-3 pb-3" style="border-bottom: 1px solid #e5e7eb;">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span style="color: #374151;">🎁 Items Redeemed</span>
+                            <strong style="color: #10b981; font-size: 1.1rem;" id="totalRedemptions">0</strong>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span style="color: #374151;">📆 Member Since</span>
+                            <strong style="color: #8b5cf6; font-size: 1.1rem;" id="memberSince"></strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Achievements & Badges -->
+            <div class="card border-0 shadow-lg mb-4" style="border-radius: 1.5rem; overflow: hidden;">
+                <div class="d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; padding: 1.5rem;">
+                    <h5 class="mb-0 fw-bold">🏆 Achievements</h5>
+                    <span class="badge" style="background: rgba(255,255,255,0.3); border: 1px solid rgba(255,255,255,0.8); padding: 0.5rem 1rem; border-radius: 1rem; font-weight: 600;" id="achievementCount">0</span>
+                </div>
+                <div class="card-body p-4">
+                    <div id="achievementsContainer">
+                        <div class="text-center py-3">
+                            <div class="spinner-border spinner-border-sm" role="status" style="color: #667eea;">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <small class="d-block mt-2" style="color: #6b7280;">Loading achievements...</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="text-center" style="background: #f9fafb; padding: 1rem; border-top: 1px solid #e5e7eb;">
+                    <small style="color: #6b7280;">
+                        🔥 Current Streak: <strong style="color: #ef4444;" id="profileStreak">0</strong> days
+                    </small>
+                </div>
+            </div>
+
+            <!-- Account Actions -->
+            <div class="card border-0 shadow-lg" style="border-radius: 1.5rem; overflow: hidden;">
+                <div style="background: linear-gradient(135deg, #f5f7fa 0%, #fafbfc 100%); padding: 1.5rem; border-bottom: 1px solid #e5e7eb;">
+                    <h5 class="mb-0 fw-bold">⚡ Account Actions</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="d-grid gap-2 no-print">
+                        <a href="/citizen-leaderboard/" class="btn" style="background: #f0f9ff; color: #0c4a6e; border: 2px solid #93c5fd; border-radius: 0.75rem; font-weight: 600;">
+                            🏆 Leaderboard
+                        </a>
+                        <a href="/citizen-dashboard/" class="btn" style="background: #f3f4f6; color: #1f2937; border: 2px solid #d1d5db; border-radius: 0.75rem; font-weight: 600;">
+                            📊 Dashboard
+                        </a>
+                        <a href="/citizen-rewards/" class="btn" style="background: #f0fdf4; color: #15803d; border: 2px solid #86efac; border-radius: 0.75rem; font-weight: 600;">
+                            🎁 Browse Rewards
+                        </a>
+                        <a href="/citizen-redemptions/" class="btn" style="background: #f0f9ff; color: #0369a1; border: 2px solid #7dd3fc; border-radius: 0.75rem; font-weight: 600;">
+                            📋 My Redemptions
+                        </a>
+                        <button class="btn" onclick="logout()" style="background: #fef2f2; color: #991b1b; border: 2px solid #fecaca; border-radius: 0.75rem; font-weight: 600;">
+                            🚪 Logout
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let originalData = {};
+
+function formatErrorMessage(data) {
+    if (!data) return 'An unknown error occurred';
+    if (typeof data === 'string') return data;
+    if (Array.isArray(data)) return data.join(', ');
+    if (typeof data === 'object') {
+        // Check for specific error fields
+        if (data.detail) return data.detail;
+        if (data.error) return data.error;
+        if (data.message) return data.message;
+        
+        // Combine all field errors
+        return Object.entries(data)
+            .map(([key, value]) => {
+                const formattedKey = key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, ' ');
+                const formattedValue = Array.isArray(value) ? value.join(', ') : value;
+                return `${formattedKey}: ${formattedValue}`;
+            })
+            .join('\n');
+    }
+    return JSON.stringify(data);
+}
+
+function printCitizenCard() {
+    // Update card content before printing
+    const card = document.getElementById('citizenCard');
+    const printWindow = window.open('', '', 'width=600,height=400');
+    
+    const htmlContent = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>Citizen Card</title>
+            <style>
+                body {
+                    margin: 0;
+                    padding: 20px;
+                    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    min-height: 100vh;
+                    background: #f3f4f6;
+                }
+                .citizen-card {
+                    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                    border-radius: 1.5rem;
+                    padding: 2.5rem;
+                    color: white;
+                    position: relative;
+                    overflow: hidden;
+                    border: none;
+                    width: 100%;
+                    max-width: 500px;
+                    box-shadow: 0 20px 60px rgba(102, 126, 234, 0.4);
+                }
+                .citizen-card::before {
+                    content: '';
+                    position: absolute;
+                    top: -50px;
+                    right: -50px;
+                    width: 300px;
+                    height: 300px;
+                    background: rgba(255,255,255,0.1);
+                    border-radius: 50%;
+                    filter: blur(60px);
+                }
+                .citizen-card-content {
+                    position: relative;
+                    z-index: 2;
+                }
+                .citizen-card-header {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: flex-start;
+                    margin-bottom: 2rem;
+                }
+                .citizen-card-avatar {
+                    width: 80px;
+                    height: 80px;
+                    background: rgba(255,255,255,0.2);
+                    border: 3px solid white;
+                    border-radius: 50%;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 2.5rem;
+                    backdrop-filter: blur(10px);
+                }
+                .citizen-card-chip {
+                    background: rgba(255,255,255,0.3);
+                    border: 1px solid rgba(255,255,255,0.5);
+                    border-radius: 0.5rem;
+                    padding: 0.5rem 1rem;
+                    font-size: 0.8rem;
+                    font-weight: 600;
+                    backdrop-filter: blur(10px);
+                }
+                .citizen-card-body {
+                    margin-bottom: 2rem;
+                }
+                .citizen-card-name {
+                    font-size: 1.8rem;
+                    font-weight: 700;
+                    margin-bottom: 0.5rem;
+                }
+                .citizen-card-id {
+                    font-size: 0.9rem;
+                    opacity: 0.9;
+                    margin-bottom: 1.5rem;
+                }
+                .citizen-card-stats {
+                    display: grid;
+                    grid-template-columns: repeat(3, 1fr);
+                    gap: 1rem;
+                    margin-top: 1.5rem;
+                }
+                .citizen-card-stat {
+                    text-align: center;
+                }
+                .citizen-card-stat-value {
+                    font-size: 1.5rem;
+                    font-weight: 700;
+                    display: block;
+                }
+                .citizen-card-stat-label {
+                    font-size: 0.75rem;
+                    opacity: 0.8;
+                    text-transform: uppercase;
+                    letter-spacing: 0.05em;
+                }
+            </style>
+        </head>
+        <body>
+            ${card.outerHTML}
+            <script>
+                window.print();
+                window.onafterprint = () => window.close();
+            <\/script>
+        </body>
+        </html>
+    `;
+    
+    printWindow.document.write(htmlContent);
+    printWindow.document.close();
+}
+
+async function loadProfile() {
+    try {
+        const result = await AuthAPI.getProfile();
+
+        if (result.ok) {
+            const profile = result.data;
+            originalData = { ...profile };
+
+            // Fill form fields
+            document.getElementById('firstName').value = profile.first_name || '';
+            document.getElementById('lastName').value = profile.last_name || '';
+            document.getElementById('email').value = profile.email || '';
+            document.getElementById('phoneNumber').value = profile.phone_number || '';
+            document.getElementById('address').value = profile.address || '';
+            document.getElementById('dateOfBirth').value = profile.birthdate || '';
+            document.getElementById('gender').value = profile.gender || '';
+            document.getElementById('pointsBalance').textContent = profile.points_balance || 0;
+
+            // Update citizen card
+            const fullName = `${profile.first_name || ''} ${profile.last_name || ''}`.trim();
+            document.getElementById('cardFullName').textContent = fullName || 'Community Member';
+            document.getElementById('cardUserId').textContent = profile.id || '-';
+            document.getElementById('cardPoints').textContent = profile.points_balance || 0;
+            document.getElementById('cardPhone').textContent = profile.phone_number || '-';
+            document.getElementById('cardAddress').textContent = profile.address || '-';
+            
+            // Format birthday and calculate age
+            if (profile.birthdate) {
+                const birthDate = new Date(profile.birthdate);
+                document.getElementById('cardBirthday').textContent = birthDate.toLocaleDateString('en-US', { 
+                    month: 'short', 
+                    day: 'numeric', 
+                    year: 'numeric' 
+                });
+                
+                // Calculate age
+                const today = new Date();
+                let age = today.getFullYear() - birthDate.getFullYear();
+                const monthDiff = today.getMonth() - birthDate.getMonth();
+                if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+                    age--;
+                }
+                document.getElementById('cardAge').textContent = age + ' yrs';
+            } else {
+                document.getElementById('cardBirthday').textContent = '-';
+                document.getElementById('cardAge').textContent = '-';
+            }
+            
+            // Load profile picture
+            if (profile.profile_picture_url) {
+                document.getElementById('profilePicturePreview').src = profile.profile_picture_url;
+                document.getElementById('profilePicturePreview').style.display = 'block';
+                document.getElementById('profilePictureDefault').style.display = 'none';
+                document.getElementById('removeProfilePictureBtn').style.display = 'block';
+                
+                // Update card
+                document.getElementById('cardAvatarImage').src = profile.profile_picture_url;
+                document.getElementById('cardAvatarImage').style.display = 'block';
+                document.getElementById('cardAvatarDefault').style.display = 'none';
+            } else {
+                document.getElementById('profilePicturePreview').style.display = 'none';
+                document.getElementById('profilePictureDefault').style.display = 'block';
+                document.getElementById('removeProfilePictureBtn').style.display = 'none';
+                
+                document.getElementById('cardAvatarImage').style.display = 'none';
+                document.getElementById('cardAvatarDefault').style.display = 'block';
+            }
+            
+            // Verification status
+            const verificationBadge = document.getElementById('verificationStatus');
+            const verificationMessage = document.getElementById('verificationMessage');
+
+            if (profile.verification_status === 'VERIFIED') {
+                document.getElementById('cardVerificationStatus').style.display = 'block';
+                verificationBadge.className = 'badge bg-success';
+                verificationBadge.textContent = 'Verified';
+                verificationMessage.innerHTML = '<small class="text-muted">Your account is verified and active.</small>';
+            } else if (profile.verification_status === 'PENDING') {
+                verificationBadge.className = 'badge bg-warning';
+                verificationBadge.textContent = 'Pending';
+                verificationMessage.innerHTML = '<div class="alert alert-warning mt-2"><i class="bi bi-clock"></i> Your account is awaiting verification by our staff.</div>';
+            } else {
+                verificationBadge.className = 'badge bg-danger';
+                verificationBadge.textContent = 'Rejected';
+                verificationMessage.innerHTML = '<div class="alert alert-danger mt-2"><i class="bi bi-x-circle"></i> Your account verification was rejected.</div>';
+            }
+
+            // Member since
+            const memberDate = new Date(profile.date_joined);
+            document.getElementById('memberSince').textContent = memberDate.toLocaleDateString('en-US', { year: 'numeric', month: 'short' });
+
+            // Load activity stats
+            await loadActivityStats();
+        }
+    } catch (error) {
+        console.error('Error loading profile:', error);
+    }
+}
+
+async function loadActivityStats() {
+    try {
+        // Load attendance count
+        const attendanceResult = await EventsAPI.getMyAttendance();
+        if (attendanceResult.ok) {
+            document.getElementById('eventsAttended').textContent = attendanceResult.data.count || 0;
+            document.getElementById('cardEvents').textContent = attendanceResult.data.count || 0;
+
+            const totalPoints = attendanceResult.data.results?.reduce((sum, a) => sum + (a.points_awarded || 0), 0) || 0;
+            document.getElementById('totalPointsEarned').textContent = totalPoints;
+        }
+
+        // Load redemptions count
+        const redemptionsResult = await RedemptionsAPI.getMyRedemptions();
+        if (redemptionsResult.ok) {
+            document.getElementById('totalRedemptions').textContent = redemptionsResult.data.count || 0;
+        }
+
+        // Load achievements
+        await loadAchievements();
+
+        // Load streak
+        await loadStreak();
+    } catch (error) {
+        console.error('Error loading activity stats:', error);
+    }
+}
+
+async function loadAchievements() {
+    try {
+        const result = await AchievementsAPI.getMyAchievements();
+
+        if (result.ok) {
+            const achievements = result.data;
+            document.getElementById('achievementCount').textContent = achievements.length;
+            document.getElementById('cardBadges').textContent = achievements.length;
+
+            const container = document.getElementById('achievementsContainer');
+
+            if (achievements.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center text-muted py-3">
+                        <i class="bi bi-trophy" style="font-size: 2rem; opacity: 0.3;"></i>
+                        <p class="mb-0 mt-2 small">No achievements yet</p>
+                        <small>Attend events and earn points to unlock badges!</small>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = `
+                    <div class="row g-2">
+                        ${achievements.slice(0, 6).map(ua => {
+                            const tierColors = {
+                                'BRONZE': '#CD7F32',
+                                'SILVER': '#C0C0C0',
+                                'GOLD': '#FFD700',
+                                'PLATINUM': '#E5E4E2'
+                            };
+                            const tierColor = tierColors[ua.achievement.tier] || '#6c757d';
+
+                            return `
+                                <div class="col-4">
+                                    <div class="achievement-badge" data-bs-toggle="tooltip"
+                                         title="${ua.achievement.name}: ${ua.achievement.description}">
+                                        <div class="badge-icon" style="border-color: ${tierColor};">
+                                            <i class="bi bi-${ua.achievement.icon}" style="color: ${tierColor};"></i>
+                                        </div>
+                                        <small class="badge-name">${ua.achievement.name}</small>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                    ${achievements.length > 6 ? `
+                        <div class="text-center mt-3">
+                            <small class="text-muted">+${achievements.length - 6} more achievements</small>
+                        </div>
+                    ` : ''}
+                `;
+
+                // Initialize tooltips
+                const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+                [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl));
+            }
+        }
+    } catch (error) {
+        console.error('Error loading achievements:', error);
+        document.getElementById('achievementsContainer').innerHTML = `
+            <div class="text-center text-danger py-3">
+                <small>Failed to load achievements</small>
+            </div>
+        `;
+    }
+}
+    
+
+async function loadStreak() {
+    try {
+        const result = await StreakAPI.getMyStreak();
+        if (result.ok) {
+            document.getElementById('profileStreak').textContent = result.data.current_streak || 0;
+        }
+    } catch (error) {
+        console.error('Error loading streak:', error);
+    }
+}
+
+function toggleEdit() {
+    const fields = ['firstName', 'lastName', 'phoneNumber', 'address', 'dateOfBirth', 'gender'];
+    fields.forEach(field => {
+        document.getElementById(field).disabled = false;
+    });
+
+    document.getElementById('formActions').style.display = 'block';
+    document.getElementById('editBtn').style.display = 'none';
+}
+
+function cancelEdit() {
+    // Restore original values
+    document.getElementById('firstName').value = originalData.first_name || '';
+    document.getElementById('lastName').value = originalData.last_name || '';
+    document.getElementById('phoneNumber').value = originalData.phone_number || '';
+    document.getElementById('address').value = originalData.address || '';
+    document.getElementById('dateOfBirth').value = originalData.date_of_birth || '';
+    document.getElementById('gender').value = originalData.gender || '';
+
+    // Disable fields
+    const fields = ['firstName', 'lastName', 'phoneNumber', 'address', 'dateOfBirth', 'gender'];
+    fields.forEach(field => {
+        document.getElementById(field).disabled = true;
+    });
+
+    document.getElementById('formActions').style.display = 'none';
+    document.getElementById('editBtn').style.display = 'block';
+}
+
+function setupFormListeners() {
+    const profileForm = document.getElementById('profileForm');
+    const passwordForm = document.getElementById('passwordForm');
+    
+    if (profileForm) {
+        profileForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const updateData = {
+                first_name: document.getElementById('firstName').value,
+                last_name: document.getElementById('lastName').value,
+                phone_number: document.getElementById('phoneNumber').value,
+                address: document.getElementById('address').value,
+                date_of_birth: document.getElementById('dateOfBirth').value || null,
+                gender: document.getElementById('gender').value || null
+            };
+
+            try {
+                const result = await AuthAPI.updateProfile(updateData);
+
+                if (result.ok) {
+                    showToast('Profile updated successfully!', 'success');
+
+                    // Update localStorage
+                    localStorage.setItem('user', JSON.stringify(result.data));
+
+                    cancelEdit();
+                    await loadProfile();
+                } else {
+                    const errorMessage = formatErrorMessage(result.data);
+                    showToast(errorMessage, 'error');
+                }
+            } catch (error) {
+                console.error('Error updating profile:', error);
+                showToast('Error updating profile. Please try again.', 'error');
+            }
+        });
+    }
+    
+    if (passwordForm) {
+        passwordForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const currentPassword = document.getElementById('currentPassword').value;
+            const newPassword = document.getElementById('newPassword').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+
+            if (newPassword !== confirmPassword) {
+                showToast('New passwords do not match', 'error');
+                return;
+            }
+
+            if (newPassword.length < 8) {
+                showToast('New password must be at least 8 characters long', 'error');
+                return;
+            }
+
+            try {
+                const result = await AuthAPI.changePassword({
+                    current_password: currentPassword,
+                    new_password: newPassword
+                });
+
+                if (result.ok) {
+                    showToast('Password updated successfully!', 'success');
+                    document.getElementById('passwordForm').reset();
+                } else {
+                    const errorMessage = formatErrorMessage(result.data);
+                    showToast(errorMessage, 'error');
+                }
+            } catch (error) {
+                console.error('Error updating password:', error);
+                showToast('Error updating password. Please try again.', 'error');
+            }
+        });
+    }
+}
+
+// Profile Picture Functions
+async function handleProfilePictureUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    // Validate file size (5MB max)
+    if (file.size > 5 * 1024 * 1024) {
+        showToast('File size must be less than 5MB', 'error');
+        return;
+    }
+
+    // Show preview
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        document.getElementById('profilePicturePreview').src = e.target.result;
+        document.getElementById('profilePicturePreview').style.display = 'block';
+        document.getElementById('profilePictureDefault').style.display = 'none';
+        document.getElementById('removeProfilePictureBtn').style.display = 'block';
+        
+        // Update card preview
+        document.getElementById('cardAvatarImage').src = e.target.result;
+        document.getElementById('cardAvatarImage').style.display = 'block';
+        document.getElementById('cardAvatarDefault').style.display = 'none';
+    };
+    reader.readAsDataURL(file);
+
+    // Upload to server
+    const formData = new FormData();
+    formData.append('profile_picture', file);
+
+    try {
+        const response = await fetch('/api/auth/profile/', {
+            method: 'PATCH',
+            headers: {
+                'Authorization': `Bearer ${localStorage.getItem('access_token')}`
+            },
+            body: formData
+        });
+
+        if (response.ok) {
+            const data = await response.json();
+            showToast('Profile picture uploaded successfully', 'success');
+            await loadProfile();
+        } else {
+            let errorMessage = 'Failed to upload profile picture';
+            try {
+                const data = await response.json();
+                errorMessage = formatErrorMessage(data);
+            } catch (e) {}
+            showToast(errorMessage, 'error');
+            // Reset preview
+            event.target.value = '';
+        }
+    } catch (error) {
+        console.error('Error uploading profile picture:', error);
+        showToast('Error uploading profile picture. Please try again.', 'error');
+        event.target.value = '';
+    }
+}
+
+async function removeProfilePicture() {
+    if (!confirm('Are you sure you want to remove your profile picture?')) return;
+
+    try {
+        const response = await fetch('/api/auth/profile/', {
+            method: 'PATCH',
+            headers: {
+                'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ profile_picture: null })
+        });
+
+        if (response.ok) {
+            document.getElementById('profilePicturePreview').style.display = 'none';
+            document.getElementById('profilePictureDefault').style.display = 'block';
+            document.getElementById('removeProfilePictureBtn').style.display = 'none';
+            
+            // Update card
+            document.getElementById('cardAvatarImage').style.display = 'none';
+            document.getElementById('cardAvatarDefault').style.display = 'block';
+            
+            document.getElementById('profilePictureInput').value = '';
+            showToast('Profile picture removed successfully', 'success');
+        } else {
+            let errorMessage = 'Failed to remove profile picture';
+            try {
+                const data = await response.json();
+                errorMessage = formatErrorMessage(data);
+            } catch (e) {}
+            showToast(errorMessage, 'error');
+        }
+    } catch (error) {
+        console.error('Error removing profile picture:', error);
+        showToast('Error removing profile picture. Please try again.', 'error');
+    }
+}
+
+function openProfilePictureModal() {
+    document.getElementById('profilePictureInput').click();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    setupFormListeners();
+    loadProfile();
+});
+</script>
+{% endblock %}

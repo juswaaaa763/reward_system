@@ -1,0 +1,750 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Manage Items - Admin{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-8">
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900">Manage Reward Items</h1>
+            <p class="text-slate-500 mt-1">Inventory and redemption management</p>
+        </div>
+        <button onclick="openModal('createItemModal')" class="w-full md:w-auto justify-center px-6 py-2 bg-brand-blue hover:bg-blue-700 text-white rounded-xl font-semibold shadow-lg shadow-blue-500/30 transition-all flex items-center gap-2">
+            <i class="bi bi-plus-lg"></i> Add New Item
+        </button>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <div class="bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl p-6 text-white shadow-lg shadow-blue-500/20">
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="text-blue-100 text-sm font-medium mb-1">Total Items</p>
+                    <h3 class="text-3xl font-bold" id="totalItems">0</h3>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center backdrop-blur-sm">
+                    <i class="bi bi-box-seam text-xl"></i>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-2xl p-6 text-white shadow-lg shadow-emerald-500/20">
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="text-emerald-100 text-sm font-medium mb-1">Active Items</p>
+                    <h3 class="text-3xl font-bold" id="activeItems">0</h3>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center backdrop-blur-sm">
+                    <i class="bi bi-check-circle text-xl"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-gradient-to-br from-amber-500 to-amber-600 rounded-2xl p-6 text-white shadow-lg shadow-amber-500/20">
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="text-amber-100 text-sm font-medium mb-1">Low Stock</p>
+                    <h3 class="text-3xl font-bold" id="lowStockItems">0</h3>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center backdrop-blur-sm">
+                    <i class="bi bi-exclamation-triangle text-xl"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-gradient-to-br from-red-500 to-red-600 rounded-2xl p-6 text-white shadow-lg shadow-red-500/20">
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="text-red-100 text-sm font-medium mb-1">Out of Stock</p>
+                    <h3 class="text-3xl font-bold" id="outOfStockItems">0</h3>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center backdrop-blur-sm">
+                    <i class="bi bi-x-circle text-xl"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="glass-card p-4 md:p-6 mb-8">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-2">Category</label>
+                <select id="categoryFilter" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-brand-blue focus:ring-2 focus:ring-blue-100 outline-none transition-all">
+                    <option value="">All Categories</option>
+                    <option value="FOOD">Food & Beverages</option>
+                    <option value="MERCHANDISE">Merchandise</option>
+                    <option value="VOUCHER">Voucher</option>
+                    <option value="SERVICES">Services</option>
+                    <option value="OTHER">Other</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-2">Status</label>
+                <select id="statusFilter" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-brand-blue focus:ring-2 focus:ring-blue-100 outline-none transition-all">
+                    <option value="">All</option>
+                    <option value="active">Active Only</option>
+                    <option value="inactive">Inactive Only</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-2">Search</label>
+                <div class="relative">
+                    <i class="bi bi-search absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400"></i>
+                    <input type="text" id="searchInput" class="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-200 focus:border-brand-blue focus:ring-2 focus:ring-blue-100 outline-none transition-all" placeholder="Search items...">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- View Toggle -->
+    <div class="flex justify-end mb-6">
+        <div class="bg-white p-1 rounded-lg border border-slate-200 flex gap-1">
+            <button onclick="switchView('grid')" id="gridViewBtn" class="px-3 py-1.5 rounded-md text-sm font-medium transition-all bg-brand-blue text-white shadow-sm">
+                <i class="bi bi-grid-3x3-gap mr-1"></i> Grid
+            </button>
+            <button onclick="switchView('list')" id="listViewBtn" class="px-3 py-1.5 rounded-md text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all">
+                <i class="bi bi-list-ul mr-1"></i> List
+            </button>
+        </div>
+    </div>
+
+    <!-- Items Grid -->
+    <div id="itemsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        <!-- Dynamic content -->
+        <div class="col-span-full flex justify-center py-12">
+            <div class="w-10 h-10 border-4 border-blue-200 border-t-brand-blue rounded-full animate-spin"></div>
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    <div id="pagination" class="flex justify-center items-center gap-2 mt-8">
+        <!-- Dynamic pagination controls -->
+    </div>
+</div>
+
+<!-- Create/Edit Item Modal -->
+<div id="createItemModal" class="fixed z-50 hidden inset-0 p-4 bg-black/50 backdrop-blur-sm overflow-y-auto">
+    <div class="flex items-center justify-center min-h-full md:min-h-screen py-4">
+        <div class="bg-white rounded-3xl shadow-2xl overflow-hidden w-full max-w-2xl flex flex-col border border-slate-100 relative">
+            <div class="px-6 py-5 border-b border-slate-100 flex justify-between items-center bg-gradient-to-r from-blue-600 to-brand-blue flex-shrink-0">
+                <h5 class="text-xl font-bold text-white" id="modalTitle">Add New Item</h5>
+                <button onclick="closeModal('createItemModal')" class="text-white/80 hover:text-white transition-colors text-2xl hover:scale-110 transform duration-200">
+                    <i class="bi bi-x-circle-fill"></i>
+                </button>
+            </div>
+            
+            <div class="p-6 overflow-y-auto max-h-[75vh]">
+                <form id="itemForm" class="space-y-4">
+                    <input type="hidden" id="itemId">
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                            <label class="block text-sm font-bold text-slate-700 mb-2">Item Name *</label>
+                            <input type="text" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-brand-blue focus:ring-2 focus:ring-blue-100 outline-none transition-all" id="itemName" required>
+                        </div>
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                            <label class="block text-sm font-bold text-slate-700 mb-2">Category *</label>
+                            <select class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-brand-blue focus:ring-2 focus:ring-blue-100 outline-none transition-all" id="itemCategory" required>
+                                <option value="FOOD">Food & Beverages</option>
+                                <option value="MERCHANDISE">Merchandise</option>
+                                <option value="VOUCHER">Voucher</option>
+                                <option value="SERVICES">Services</option>
+                                <option value="OTHER">Other</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                        <label class="block text-sm font-bold text-slate-700 mb-2">Description *</label>
+                        <textarea class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-brand-blue focus:ring-2 focus:ring-blue-100 outline-none transition-all" id="itemDescription" rows="3" required></textarea>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                            <label class="block text-sm font-bold text-slate-700 mb-2">Points Cost *</label>
+                            <div class="relative">
+                                <i class="bi bi-star-fill text-yellow-400 absolute left-3 top-1/2 transform -translate-y-1/2"></i>
+                                <input type="number" class="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-200 focus:border-brand-blue focus:ring-2 focus:ring-blue-100 outline-none transition-all" id="itemPoints" min="1" required>
+                            </div>
+                        </div>
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                            <label class="block text-sm font-bold text-slate-700 mb-2">Quantity Available *</label>
+                            <div class="relative">
+                                <i class="bi bi-box-seam text-slate-400 absolute left-3 top-1/2 transform -translate-y-1/2"></i>
+                                <input type="number" class="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-200 focus:border-brand-blue focus:ring-2 focus:ring-blue-100 outline-none transition-all" id="itemQuantity" min="0" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                        <label class="block text-sm font-bold text-slate-700 mb-2">Item Image</label>
+                        <input type="file" class="w-full px-4 py-2 rounded-lg border border-slate-200 bg-white focus:border-brand-blue focus:ring-2 focus:ring-blue-100 outline-none transition-all" id="itemImage" accept="image/*">
+                        <div id="currentImagePreview" class="mt-4 hidden">
+                            <p class="text-xs text-slate-500 mb-2">Current Image:</p>
+                            <img src="" class="h-32 w-32 object-cover rounded-lg border border-slate-200 shadow-sm">
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                        <label class="block text-sm font-bold text-slate-700 mb-2">Terms & Conditions</label>
+                        <textarea class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-brand-blue focus:ring-2 focus:ring-blue-100 outline-none transition-all" id="itemTerms" rows="3"></textarea>
+                    </div>
+
+                    <div class="flex items-center gap-3 p-4 bg-green-50 rounded-xl border border-green-100">
+                        <input type="checkbox" class="w-5 h-5 text-brand-blue rounded focus:ring-brand-blue border-gray-300" id="itemActive" checked>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-900" for="itemActive">
+                                Active (Available for redemption)
+                            </label>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            
+            <div class="px-6 py-4 border-t border-slate-100 bg-slate-50 flex justify-end gap-3 flex-shrink-0">
+                <button onclick="closeModal('createItemModal')" class="px-5 py-2.5 text-sm text-slate-700 hover:bg-slate-200 rounded-lg font-semibold transition-all">
+                    Cancel
+                </button>
+                <button onclick="saveItem()" class="px-5 py-2.5 text-sm bg-brand-blue hover:bg-blue-700 text-white rounded-lg font-semibold shadow-lg shadow-blue-500/30 transition-all flex items-center gap-2">
+                    <i class="bi bi-check-circle-fill"></i> Save Item
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- View Item Modal -->
+<div id="viewItemModal" class="fixed z-50 hidden inset-0 p-4 bg-black/50 backdrop-blur-sm overflow-y-auto">
+    <div class="flex items-center justify-center min-h-full md:min-h-screen py-4">
+        <div class="bg-white rounded-3xl shadow-2xl overflow-hidden w-full max-w-4xl flex flex-col border border-slate-100 relative">
+            <div class="px-6 py-5 border-b border-slate-100 flex justify-between items-center bg-slate-50 flex-shrink-0">
+                <h5 class="text-xl font-bold text-slate-900 flex items-center gap-2">
+                    <i class="bi bi-box-seam text-brand-blue"></i> Item Details
+                </h5>
+                <button onclick="closeModal('viewItemModal')" class="text-slate-400 hover:text-slate-600 transition-colors text-2xl hover:scale-110 transform duration-200">
+                    <i class="bi bi-x-circle-fill"></i>
+                </button>
+            </div>
+            <div class="p-0 overflow-y-auto" id="viewItemContent">
+                <!-- Dynamic content -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const API_URL = '/api';
+let accessToken = localStorage.getItem('access_token');
+let allItems = [];
+let currentView = 'grid';
+let currentPage = 1;
+let totalPages = 1;
+let totalItemsCount = 0;
+
+// Load items on page load
+document.addEventListener('DOMContentLoaded', function() {
+    loadItems();
+    loadStats();
+
+    // Filter event listeners
+    document.getElementById('categoryFilter').addEventListener('change', () => { currentPage = 1; loadItems(); });
+    document.getElementById('statusFilter').addEventListener('change', () => { currentPage = 1; loadItems(); });
+    
+    // Debounce search
+    let searchTimeout;
+    document.getElementById('searchInput').addEventListener('input', () => {
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(() => {
+            currentPage = 1;
+            loadItems();
+        }, 500);
+    });
+});
+
+function openModal(modalId) {
+    document.getElementById(modalId).classList.remove('hidden');
+}
+
+function closeModal(modalId) {
+    document.getElementById(modalId).classList.add('hidden');
+}
+
+async function loadItems(page = 1) {
+    // Ensure page is a valid number
+    let pageNum = parseInt(page);
+    if (isNaN(pageNum) || pageNum < 1) pageNum = 1;
+
+    try {
+        currentPage = pageNum;
+        const category = document.getElementById('categoryFilter').value;
+        const status = document.getElementById('statusFilter').value;
+        const search = document.getElementById('searchInput').value;
+
+        let url = `${API_URL}/items/?page=${pageNum}`;
+        
+        if (category) url += `&category=${category}`;
+        if (status) {
+            url += `&is_active=${status === 'active' ? 'true' : 'false'}`;
+        }
+        if (search) url += `&search=${encodeURIComponent(search)}`;
+
+        const response = await fetch(url, {
+            headers: {
+                'Authorization': `Bearer ${accessToken}`
+            }
+        });
+
+        if (!response.ok) {
+            if (response.status === 404 && currentPage > 1) {
+                // If page not found (e.g. deleted last item on page), go to previous page
+                loadItems(currentPage - 1);
+                return;
+            }
+            const errorData = await response.json().catch(() => ({}));
+            console.error('Server Error:', errorData);
+            throw new Error('Failed to fetch items');
+        }
+
+        const data = await response.json();
+        
+        if (data.results) {
+            allItems = data.results;
+            totalItemsCount = data.count;
+            // Calculate total pages assuming page size is 20 (default)
+            // Or better, if the API returned count, use it.
+            // DRF PageNumberPagination returns 'count'.
+            const pageSize = 20; // Default DRF page size
+            totalPages = Math.ceil(data.count / pageSize);
+        } else {
+            // Fallback if not paginated (though it should be)
+            allItems = Array.isArray(data) ? data : [];
+            totalItemsCount = allItems.length;
+            totalPages = 1;
+        }
+        
+        displayItems(allItems);
+        renderPagination();
+    } catch (error) {
+        console.error('Error loading items:', error);
+        showToast('Failed to load items', 'error');
+    }
+}
+
+function renderPagination() {
+    const container = document.getElementById('pagination');
+    if (totalItemsCount === 0) {
+        container.innerHTML = '';
+        return;
+    }
+
+    const pageSize = 20;
+    const startItem = (currentPage - 1) * pageSize + 1;
+    const endItem = Math.min(currentPage * pageSize, totalItemsCount);
+
+    let html = `
+        <div class="flex flex-col md:flex-row justify-between items-center w-full gap-4">
+            <div class="text-sm text-slate-600">
+                Showing <span class="font-bold text-slate-900">${startItem}-${endItem}</span> of <span class="font-bold text-slate-900">${totalItemsCount}</span> items
+            </div>
+            <div class="flex items-center gap-2 ${totalPages <= 1 ? 'hidden' : ''}">
+    `;
+    
+    // Previous Button
+    html += `
+        <button onclick="loadItems(${currentPage - 1})" 
+            class="px-3 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+            ${currentPage === 1 ? 'disabled' : ''}>
+            <i class="bi bi-chevron-left"></i>
+        </button>
+    `;
+
+    // Page Numbers
+    // Show limited range of pages
+    let startPage = Math.max(1, currentPage - 2);
+    let endPage = Math.min(totalPages, startPage + 4);
+    
+    if (endPage - startPage < 4) {
+        startPage = Math.max(1, endPage - 4);
+    }
+
+    if (startPage > 1) {
+        html += `
+            <button onclick="loadItems(1)" class="px-3 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 transition-all">1</button>
+            ${startPage > 2 ? '<span class="px-2 text-slate-400">...</span>' : ''}
+        `;
+    }
+
+    for (let i = startPage; i <= endPage; i++) {
+        html += `
+            <button onclick="loadItems(${i})" 
+                class="px-3 py-1 rounded-lg border ${i === currentPage ? 'bg-brand-blue text-white border-brand-blue' : 'border-slate-200 hover:bg-slate-50'} transition-all">
+                ${i}
+            </button>
+        `;
+    }
+
+    if (endPage < totalPages) {
+        html += `
+            ${endPage < totalPages - 1 ? '<span class="px-2 text-slate-400">...</span>' : ''}
+            <button onclick="loadItems(${totalPages})" class="px-3 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 transition-all">${totalPages}</button>
+        `;
+    }
+
+    // Next Button
+    html += `
+        <button onclick="loadItems(${currentPage + 1})" 
+            class="px-3 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+            ${currentPage === totalPages ? 'disabled' : ''}>
+            <i class="bi bi-chevron-right"></i>
+        </button>
+    `;
+
+    html += `
+            </div>
+        </div>
+    `;
+
+    container.innerHTML = html;
+}
+
+async function loadStats() {
+    try {
+        const response = await fetch(`${API_URL}/items/stats/`, {
+            headers: {
+                'Authorization': `Bearer ${accessToken}`
+            }
+        });
+
+        const stats = await response.json();
+        document.getElementById('totalItems').textContent = stats.total_items;
+        document.getElementById('activeItems').textContent = stats.active_items;
+        document.getElementById('lowStockItems').textContent = stats.low_stock_items;
+        document.getElementById('outOfStockItems').textContent = stats.out_of_stock_items;
+    } catch (error) {
+        console.error('Error loading stats:', error);
+    }
+}
+
+function switchView(view) {
+    currentView = view;
+    
+    const gridBtn = document.getElementById('gridViewBtn');
+    const listBtn = document.getElementById('listViewBtn');
+    const container = document.getElementById('itemsGrid');
+    
+    if (view === 'grid') {
+        gridBtn.className = 'px-3 py-1.5 rounded-md text-sm font-medium transition-all bg-brand-blue text-white shadow-sm';
+        listBtn.className = 'px-3 py-1.5 rounded-md text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all';
+        
+        container.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6';
+    } else {
+        listBtn.className = 'px-3 py-1.5 rounded-md text-sm font-medium transition-all bg-brand-blue text-white shadow-sm';
+        gridBtn.className = 'px-3 py-1.5 rounded-md text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all';
+        
+        container.className = 'flex flex-col gap-4';
+    }
+    
+    displayItems(allItems);
+}
+
+function displayItems(items) {
+    const container = document.getElementById('itemsGrid');
+    const categoryColors = {
+        'FOOD': 'bg-orange-100 text-orange-700',
+        'MERCHANDISE': 'bg-blue-100 text-blue-700',
+        'VOUCHER': 'bg-purple-100 text-purple-700',
+        'SERVICES': 'bg-teal-100 text-teal-700',
+        'OTHER': 'bg-slate-100 text-slate-700'
+    };
+    
+    if (!items || items.length === 0) {
+        container.innerHTML = `
+            <div class="col-span-full text-center py-12">
+                <div class="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="bi bi-box-seam text-4xl text-slate-400"></i>
+                </div>
+                <h3 class="text-lg font-medium text-slate-900">No items found</h3>
+                <p class="text-slate-500 mt-1">Try adjusting your filters or add a new item.</p>
+            </div>
+        `;
+        return;
+    }
+
+    const itemsHtml = items.map(item => {
+        let stockBadge = '';
+        if (item.quantity_available > 10) {
+            stockBadge = '<span class="px-2 py-1 rounded-full bg-green-100 text-green-700 text-xs font-bold flex items-center gap-1"><i class="bi bi-check-circle"></i> In Stock</span>';
+        } else if (item.quantity_available > 0) {
+            stockBadge = '<span class="px-2 py-1 rounded-full bg-yellow-100 text-yellow-700 text-xs font-bold flex items-center gap-1"><i class="bi bi-exclamation-triangle"></i> Low Stock</span>';
+        } else {
+            stockBadge = '<span class="px-2 py-1 rounded-full bg-red-100 text-red-700 text-xs font-bold flex items-center gap-1"><i class="bi bi-x-circle"></i> Out of Stock</span>';
+        }
+
+        const escapedName = item.name.replace(/'/g, "\\'");
+
+        if (currentView === 'grid') {
+            return `
+                <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden hover:shadow-lg transition-all duration-300 group cursor-pointer h-full flex flex-col ${!item.is_active ? 'opacity-75 grayscale' : ''}" onclick="viewItem(${item.id})">
+                    <div class="relative h-48 bg-slate-100 overflow-hidden">
+                        ${item.image ?
+                            `<img src="${item.image}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" alt="${item.name}">` :
+                            `<div class="w-full h-full flex items-center justify-center text-slate-300">
+                                <i class="bi bi-image text-5xl"></i>
+                            </div>`
+                        }
+                        <div class="absolute top-3 right-3 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                            <button class="w-8 h-8 bg-white rounded-full shadow-md flex items-center justify-center text-slate-600 hover:text-brand-blue hover:bg-blue-50 transition-colors" onclick="event.stopPropagation(); editItem(${item.id})">
+                                <i class="bi bi-pencil-fill text-xs"></i>
+                            </button>
+                            <button class="w-8 h-8 bg-white rounded-full shadow-md flex items-center justify-center text-slate-600 hover:text-red-600 hover:bg-red-50 transition-colors" onclick="event.stopPropagation(); deleteItem(${item.id}, '${escapedName}')">
+                                <i class="bi bi-trash-fill text-xs"></i>
+                            </button>
+                        </div>
+                        <div class="absolute top-3 left-3">
+                            <span class="px-2 py-1 rounded-lg ${categoryColors[item.category] || 'bg-slate-100 text-slate-700'} text-xs font-bold shadow-sm">
+                                ${item.category}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="p-4 flex-1 flex flex-col">
+                        <div class="flex justify-between items-start mb-2">
+                            <h3 class="font-bold text-slate-900 line-clamp-1 group-hover:text-brand-blue transition-colors">${item.name}</h3>
+                        </div>
+                        <p class="text-sm text-slate-500 line-clamp-2 mb-4 flex-1">${item.description}</p>
+                        
+                        <div class="flex items-center justify-between mt-auto pt-4 border-t border-slate-100">
+                            <div class="flex items-center gap-1 text-yellow-600 font-bold">
+                                <i class="bi bi-star-fill"></i>
+                                <span>${item.points_cost} pts</span>
+                            </div>
+                            ${stockBadge}
+                        </div>
+                    </div>
+                </div>
+            `;
+        } else {
+            return `
+                <div class="bg-white rounded-xl border border-slate-200 p-4 hover:shadow-md transition-all cursor-pointer ${!item.is_active ? 'opacity-75' : ''}" onclick="viewItem(${item.id})">
+                    <div class="flex flex-row gap-4 items-center">
+                        <div class="w-20 h-20 sm:w-24 sm:h-24 bg-slate-100 rounded-lg overflow-hidden flex-shrink-0">
+                            ${item.image ?
+                                `<img src="${item.image}" class="w-full h-full object-cover" alt="${item.name}">` :
+                                `<div class="w-full h-full flex items-center justify-center text-slate-300">
+                                    <i class="bi bi-image text-2xl"></i>
+                                </div>`
+                            }
+                        </div>
+                        <div class="flex-1 text-left">
+                            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-1">
+                                <h3 class="font-bold text-slate-900 text-lg">${item.name}</h3>
+                                <span class="px-2 py-1 rounded-lg ${categoryColors[item.category] || 'bg-slate-100 text-slate-700'} text-xs font-bold">
+                                    ${item.category}
+                                </span>
+                            </div>
+                            <p class="text-sm text-slate-500 line-clamp-1 mb-2">${item.description}</p>
+                            <div class="flex flex-wrap justify-start gap-4 text-sm">
+                                <span class="font-bold text-yellow-600"><i class="bi bi-star-fill mr-1"></i>${item.points_cost} pts</span>
+                                <span class="text-slate-600"><i class="bi bi-box-seam mr-1"></i>Stock: ${item.quantity_available}</span>
+                                ${stockBadge}
+                            </div>
+                        </div>
+                        <div class="flex gap-2 flex-col sm:flex-row">
+                            <button class="px-3 py-2 bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-brand-blue rounded-lg transition-colors" onclick="event.stopPropagation(); editItem(${item.id})">
+                                <i class="bi bi-pencil-fill"></i>
+                            </button>
+                            <button class="px-3 py-2 bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 rounded-lg transition-colors" onclick="event.stopPropagation(); deleteItem(${item.id}, '${escapedName}')">
+                                <i class="bi bi-trash-fill"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+    }).join('');
+
+    container.innerHTML = itemsHtml;
+}
+
+
+
+function editItem(id) {
+    const item = allItems.find(i => i.id === id);
+    if (!item) return;
+
+    document.getElementById('modalTitle').textContent = 'Edit Item';
+    document.getElementById('itemId').value = item.id;
+    document.getElementById('itemName').value = item.name;
+    document.getElementById('itemCategory').value = item.category;
+    document.getElementById('itemDescription').value = item.description;
+    document.getElementById('itemPoints').value = item.points_cost;
+    document.getElementById('itemQuantity').value = item.quantity_available;
+    document.getElementById('itemTerms').value = item.terms_conditions || '';
+    document.getElementById('itemActive').checked = item.is_active;
+
+    const preview = document.getElementById('currentImagePreview');
+    if (item.image) {
+        preview.classList.remove('hidden');
+        preview.querySelector('img').src = item.image;
+    } else {
+        preview.classList.add('hidden');
+    }
+
+    openModal('createItemModal');
+}
+
+async function saveItem() {
+    const id = document.getElementById('itemId').value;
+    const formData = new FormData();
+    
+    formData.append('name', document.getElementById('itemName').value);
+    formData.append('category', document.getElementById('itemCategory').value);
+    formData.append('description', document.getElementById('itemDescription').value);
+    formData.append('points_cost', document.getElementById('itemPoints').value);
+    formData.append('quantity_available', document.getElementById('itemQuantity').value);
+    formData.append('terms_conditions', document.getElementById('itemTerms').value);
+    formData.append('is_active', document.getElementById('itemActive').checked);
+
+    const imageFile = document.getElementById('itemImage').files[0];
+    if (imageFile) {
+        formData.append('image', imageFile);
+    }
+
+    const url = id ? `${API_URL}/items/${id}/` : `${API_URL}/items/`;
+    const method = id ? 'PUT' : 'POST';
+
+    try {
+        const response = await fetch(url, {
+            method: method,
+            headers: {
+                'Authorization': `Bearer ${accessToken}`
+            },
+            body: formData
+        });
+
+        if (response.ok) {
+            closeModal('createItemModal');
+            document.getElementById('itemForm').reset();
+            document.getElementById('itemId').value = '';
+            document.getElementById('currentImagePreview').classList.add('hidden');
+            loadItems();
+            loadStats();
+            showToast(id ? 'Item updated successfully' : 'Item created successfully', 'success');
+        } else {
+            const data = await response.json();
+            const errorMessage = formatErrorMessage(data);
+            showToast(errorMessage, 'error');
+        }
+    } catch (error) {
+        console.error('Error saving item:', error);
+        showToast('Failed to save item', 'error');
+    }
+}
+
+function formatErrorMessage(data) {
+    if (typeof data === 'string') return data;
+    if (Array.isArray(data)) return data.join(', ');
+    if (typeof data === 'object' && data !== null) {
+        return Object.entries(data).map(([key, value]) => {
+            const fieldName = key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, ' ');
+            const messages = Array.isArray(value) ? value.join(' ') : value;
+            return `${fieldName}: ${messages}`;
+        }).join('\n');
+    }
+    return 'An unknown error occurred';
+}
+
+async function deleteItem(id, name) {
+    if (!confirm(`Are you sure you want to delete "${name}"?`)) return;
+
+    try {
+        const response = await fetch(`${API_URL}/items/${id}/`, {
+            method: 'DELETE',
+            headers: {
+                'Authorization': `Bearer ${accessToken}`
+            }
+        });
+
+        if (response.ok) {
+            loadItems();
+            loadStats();
+            showToast('Item deleted successfully', 'success');
+        } else {
+            let errorMessage = 'Failed to delete item';
+            try {
+                const data = await response.json();
+                errorMessage = formatErrorMessage(data);
+            } catch (e) {}
+            showToast(errorMessage, 'error');
+        }
+    } catch (error) {
+        console.error('Error deleting item:', error);
+        showToast('Error deleting item', 'error');
+    }
+}
+
+function viewItem(id) {
+    const item = allItems.find(i => i.id === id);
+    if (!item) return;
+
+    const content = document.getElementById('viewItemContent');
+    content.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-2">
+            <div class="h-64 md:h-full bg-slate-100 relative">
+                ${item.image ? 
+                    `<img src="${item.image}" class="w-full h-full object-cover" alt="${item.name}">` :
+                    `<div class="w-full h-full flex items-center justify-center text-slate-300">
+                        <i class="bi bi-image text-6xl"></i>
+                    </div>`
+                }
+                <div class="absolute top-4 left-4">
+                    <span class="px-3 py-1.5 rounded-lg bg-white/90 backdrop-blur-sm text-slate-900 text-sm font-bold shadow-sm">
+                        ${item.category}
+                    </span>
+                </div>
+            </div>
+            <div class="p-8">
+                <div class="flex justify-between items-start mb-4">
+                    <h2 class="text-2xl font-bold text-slate-900">${item.name}</h2>
+                    ${item.is_active ? 
+                        '<span class="px-3 py-1 rounded-full bg-green-100 text-green-700 text-sm font-bold">Active</span>' : 
+                        '<span class="px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-sm font-bold">Inactive</span>'
+                    }
+                </div>
+                
+                <p class="text-slate-600 mb-6 leading-relaxed">${item.description}</p>
+                
+                <div class="grid grid-cols-2 gap-4 mb-8">
+                    <div class="bg-blue-50 p-4 rounded-xl border border-blue-100">
+                        <p class="text-xs text-blue-600 font-bold uppercase tracking-wider mb-1">Cost</p>
+                        <p class="text-2xl font-bold text-blue-900">${item.points_cost} pts</p>
+                    </div>
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                        <p class="text-xs text-slate-500 font-bold uppercase tracking-wider mb-1">Stock</p>
+                        <p class="text-2xl font-bold text-slate-900">${item.quantity_available}</p>
+                    </div>
+                </div>
+                
+                ${item.terms_conditions ? `
+                    <div class="mb-8">
+                        <h5 class="font-bold text-slate-900 mb-2 text-sm uppercase tracking-wider">Terms & Conditions</h5>
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 text-sm text-slate-600">
+                            ${item.terms_conditions}
+                        </div>
+                    </div>
+                ` : ''}
+                
+                <div class="flex gap-3">
+                    <button onclick="editItem(${item.id}); closeModal('viewItemModal')" class="flex-1 px-4 py-3 bg-brand-blue hover:bg-blue-700 text-white rounded-xl font-bold transition-colors shadow-lg shadow-blue-500/30">
+                        <i class="bi bi-pencil-square mr-2"></i> Edit Item
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    openModal('viewItemModal');
+}
+</script>
+{% endblock %}

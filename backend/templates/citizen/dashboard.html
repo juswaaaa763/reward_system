@@ -1,0 +1,516 @@
+{% extends 'base_citizen.html' %}
+{% load static %}
+{% block title %}My Dashboard - Citizen{% endblock %}
+
+{% block content %}
+<div class="p-4 bg-light min-vh-100">
+    <!-- Enhanced Header with Background -->
+    <div class="mb-5" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%); border-radius: 1.5rem; padding: 3rem 2rem; color: white; position: relative; overflow: hidden;">
+        <div style="position: absolute; top: -50px; right: -50px; width: 200px; height: 200px; background: rgba(255,255,255,0.1); border-radius: 50%; filter: blur(40px);"></div>
+        <div class="d-flex justify-content-between align-items-center position-relative z-1">
+            <div>
+                <h1 class="mb-2 fw-bold" style="font-size: 2.5rem;">Welcome, <span id="citizenName">Citizen</span>! 👋</h1>
+                <p class="mb-0 fs-6" style="opacity: 0.95;">Track your participation, earn rewards, and build your community impact</p>
+            </div>
+            <div style="text-align: center;">
+                <div style="font-size: 3rem; margin-bottom: 0.5rem;">⭐</div>
+                <span class="badge" style="background: rgba(255,255,255,0.3); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.5); padding: 0.5rem 1rem; border-radius: 2rem; font-size: 0.9rem;">COMMUNITY MEMBER</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Verification Status Alert -->
+    <div id="verificationAlert"></div>
+
+    <!-- Enhanced Points Cards -->
+    <div class="row g-4 mb-5">
+        <!-- Main Points Card -->
+        <div class="col-lg-4">
+            <div class="card h-100 border-0 shadow-lg" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; transition: transform 0.3s ease, box-shadow 0.3s ease; cursor: pointer; overflow: hidden; position: relative;">
+                <div style="position: absolute; top: -30px; right: -30px; width: 150px; height: 150px; background: rgba(255,255,255,0.1); border-radius: 50%; filter: blur(30px);"></div>
+                <div class="card-body text-center p-5 position-relative z-1">
+                    <h6 class="mb-3" style="opacity: 0.95; font-weight: 500; letter-spacing: 0.5px;">💎 MY POINTS BALANCE</h6>
+                    <h1 class="display-2 fw-bold mb-3" id="pointsBalance">0</h1>
+                    <p class="mb-0 fs-6">Points Available to Redeem</p>
+                    <div style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,0.2);">
+                        <small style="opacity: 0.9;">Keep participating to unlock more rewards!</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Events Attended Card -->
+        <div class="col-lg-4">
+            <div class="card h-100 border-0 shadow-lg" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; transition: transform 0.3s ease, box-shadow 0.3s ease; overflow: hidden; position: relative;">
+                <div style="position: absolute; top: -30px; right: -30px; width: 150px; height: 150px; background: rgba(255,255,255,0.1); border-radius: 50%; filter: blur(30px);"></div>
+                <div class="card-body p-5 position-relative z-1">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <h6 class="mb-3" style="opacity: 0.95; font-weight: 500; letter-spacing: 0.5px;">📅 EVENTS ATTENDED</h6>
+                            <h1 class="display-3 fw-bold mb-0" id="eventsAttended">0</h1>
+                        </div>
+                        <div style="font-size: 3rem; opacity: 0.8;">✓</div>
+                    </div>
+                    <small style="opacity: 0.9;">Community participation count</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Points Earned Card -->
+        <div class="col-lg-4">
+            <div class="card h-100 border-0 shadow-lg" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; transition: transform 0.3s ease, box-shadow 0.3s ease; overflow: hidden; position: relative;">
+                <div style="position: absolute; top: -30px; right: -30px; width: 150px; height: 150px; background: rgba(255,255,255,0.1); border-radius: 50%; filter: blur(30px);"></div>
+                <div class="card-body p-5 position-relative z-1">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <h6 class="mb-3" style="opacity: 0.95; font-weight: 500; letter-spacing: 0.5px;">🎯 POINTS EARNED</h6>
+                            <h1 class="display-3 fw-bold mb-0" id="totalPointsEarned">0</h1>
+                        </div>
+                        <div style="font-size: 3rem; opacity: 0.8;">⚡</div>
+                    </div>
+                    <small style="opacity: 0.9;">Total from all activities</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Points Converter & Milestone Cards -->
+    <div class="row g-4 mb-5">
+        <!-- Points Converter Card (Enhancement #1) -->
+        <div class="col-lg-6">
+            <div class="card h-100 border-0 shadow-lg" style="border-radius: 1.5rem; transition: transform 0.3s ease, box-shadow 0.3s ease;">
+                <div class="card-header bg-transparent border-bottom-0 p-4" style="background: linear-gradient(135deg, #f5f7fa 0%, #fafbfc 100%); border-radius: 1.5rem 1.5rem 0 0;">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-lightning-fill" style="color: #f59e0b; margin-right: 0.5rem;"></i> What Can You Get?</h5>
+                    <small class="text-muted">Your top 3 redeemable rewards</small>
+                </div>
+                <div class="card-body p-4" id="pointsConverter">
+                    <div class="text-center py-5">
+                        <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                        <p class="mt-3 text-muted">Loading rewards...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Milestone Progress Card (Enhancement #2) -->
+        <div class="col-lg-6">
+            <div class="card h-100 border-0 shadow-lg" style="border-radius: 1.5rem; transition: transform 0.3s ease, box-shadow 0.3s ease;">
+                <div class="card-header bg-transparent border-bottom-0 p-4" style="background: linear-gradient(135deg, #f0fdf4 0%, #f0fef5 100%); border-radius: 1.5rem 1.5rem 0 0;">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-target" style="color: #10b981; margin-right: 0.5rem;"></i> Next Milestone</h5>
+                    <small class="text-muted">Progress toward your next achievement</small>
+                </div>
+                <div class="card-body p-4" id="milestoneProgress">
+                    <div class="text-center py-5">
+                        <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                        <p class="mt-3 text-muted">Loading progress...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Enhanced Quick Actions -->
+    <div class="card border-0 shadow-lg mb-5" style="border-radius: 1.5rem; overflow: hidden;">
+        <div class="card-header bg-transparent border-bottom-0 p-4">
+            <h5 class="mb-0 fw-bold">⚡ Quick Actions</h5>
+        </div>
+        <div class="card-body p-4">
+            <div class="row g-3">
+                <div class="col-sm-6 col-lg-3">
+                    <a href="/citizen-events/" class="btn w-100 p-4" style="background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: white; border-radius: 1rem; transition: transform 0.3s ease, box-shadow 0.3s ease; font-weight: 600; border: none; display: flex; flex-direction: column; align-items: center; gap: 0.75rem;">
+                        <i class="bi bi-calendar-event" style="font-size: 1.5rem;"></i>
+                        <span>Browse Events</span>
+                    </a>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <a href="/citizen-rewards/" class="btn w-100 p-4" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; border-radius: 1rem; transition: transform 0.3s ease, box-shadow 0.3s ease; font-weight: 600; border: none; display: flex; flex-direction: column; align-items: center; gap: 0.75rem;">
+                        <i class="bi bi-gift" style="font-size: 1.5rem;"></i>
+                        <span>Redeem Rewards</span>
+                    </a>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <button onclick="showQRCode()" class="btn w-100 p-4" style="background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%); color: white; border-radius: 1rem; transition: transform 0.3s ease, box-shadow 0.3s ease; font-weight: 600; border: none; display: flex; flex-direction: column; align-items: center; gap: 0.75rem;">
+                        <i class="bi bi-qr-code" style="font-size: 1.5rem;"></i>
+                        <span>My QR Code</span>
+                    </button>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <a href="/citizen-profile/" class="btn w-100 p-4" style="background: linear-gradient(135deg, #ec4899 0%, #db2777 100%); color: white; border-radius: 1rem; transition: transform 0.3s ease, box-shadow 0.3s ease; font-weight: 600; border: none; display: flex; flex-direction: column; align-items: center; gap: 0.75rem;">
+                        <i class="bi bi-person-badge" style="font-size: 1.5rem;"></i>
+                        <span>Update Profile</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Enhanced Recent Activity Sections -->
+    <div class="row g-4">
+        <!-- Recent Attendance -->
+        <div class="col-lg-6">
+            <div class="card h-100 border-0 shadow-lg" style="border-radius: 1.5rem; overflow: hidden;">
+                <div class="card-header bg-transparent border-bottom-0 p-4 d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, #fff3e0 0%, #fffde7 100%);">
+                    <div>
+                        <h5 class="mb-0 fw-bold"><i class="bi bi-calendar-check" style="color: #f59e0b; margin-right: 0.5rem;"></i>Recent Attendance</h5>
+                        <small class="text-muted">Your recent event check-ins</small>
+                    </div>
+                    <a href="/citizen-attendance/" class="btn btn-sm btn-light rounded-pill" style="font-weight: 600;">View All</a>
+                </div>
+                <div class="card-body p-4" id="recentAttendance">
+                    <div class="text-center py-5">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Redemptions -->
+        <div class="col-lg-6">
+            <div class="card h-100 border-0 shadow-lg" style="border-radius: 1.5rem; overflow: hidden;">
+                <div class="card-header bg-transparent border-bottom-0 p-4 d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);">
+                    <div>
+                        <h5 class="mb-0 fw-bold"><i class="bi bi-gift-fill" style="color: #3b82f6; margin-right: 0.5rem;"></i>Recent Redemptions</h5>
+                        <small class="text-muted">Your reward redemption history</small>
+                    </div>
+                    <a href="/citizen-redemptions/" class="btn btn-sm btn-light rounded-pill" style="font-weight: 600;">View All</a>
+                </div>
+                <div class="card-body p-4" id="recentRedemptions">
+                    <div class="text-center py-5">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- QR Code Modal -->
+<div class="modal fade" id="qrModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">My Citizen QR Code</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                <div id="qrCodeContainer" class="mb-3"></div>
+                <p class="text-muted">Show this QR code to event organizers to mark your attendance.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="downloadQR()">Download</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Enhancement #1: Points Converter Card
+async function loadPointsConverter() {
+    try {
+        const user = getCurrentUser();
+        if (!user || user.points_balance === undefined) return;
+        
+        const points = user.points_balance;
+        const converter = document.getElementById('pointsConverter');
+        
+        const result = await ItemsAPI.getAll({ is_active: 'true', available_only: 'true', ordering: 'points_cost' });
+        if (!result.ok || !result.data.results) return;
+        
+        let html = '';
+        const topItems = result.data.results.slice(0, 3);
+        
+        if (topItems.length === 0) {
+            html = '<div class="text-center py-4"><p class="text-muted">No rewards available yet.</p></div>';
+        } else {
+            topItems.forEach((item, index) => {
+                const canAfford = points >= item.points_cost;
+                const needMore = item.points_cost - points;
+                const eventsNeeded = Math.ceil(needMore / 50);
+                
+                html += `
+                    <div style="padding: 1.25rem; border-radius: 1rem; background: ${canAfford ? 'linear-gradient(135deg, #f0fdf4 0%, #f0fef5 100%)' : 'linear-gradient(135deg, #fef3c7 0%, #fffbeb 100%)'}; margin-bottom: ${index < topItems.length - 1 ? '1rem' : '0'}; border-left: 4px solid ${canAfford ? '#10b981' : '#f59e0b'};">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <strong style="font-size: 1.05rem;">${item.name}</strong>
+                                <div><small class="text-muted">by ${item.partner_name || 'Community Partner'}</small></div>
+                            </div>
+                            <span class="badge" style="background: ${canAfford ? '#10b981' : '#f59e0b'}; color: white; font-weight: 600;">${item.points_cost} pts</span>
+                        </div>
+                        <div style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid rgba(0,0,0,0.1);">
+                            ${canAfford 
+                                ? `<small style="color: #10b981; font-weight: 600;"><i class="bi bi-check-circle-fill"></i> You can redeem this now!</small>`
+                                : `<small style="color: #f59e0b; font-weight: 600;"><i class="bi bi-info-circle"></i> ${eventsNeeded} more ${eventsNeeded === 1 ? 'event' : 'events'}</small>`
+                            }
+                        </div>
+                    </div>
+                `;
+            });
+        }
+        
+        converter.innerHTML = html;
+    } catch (error) {
+        console.error('Error loading points converter:', error);
+        document.getElementById('pointsConverter').innerHTML = '<div class="alert alert-danger mt-3">Error loading rewards</div>';
+    }
+}
+
+// Enhancement #2: Milestone Progress Bar
+async function loadMilestoneProgress() {
+    try {
+        const user = getCurrentUser();
+        if (!user || user.points_balance === undefined) return;
+        
+        const points = user.points_balance;
+        const milestoneLevels = [100, 250, 500, 1000];
+        
+        const nextMilestone = milestoneLevels.find(level => level > points);
+        
+        if (!nextMilestone) {
+            document.getElementById('milestoneProgress').innerHTML = `
+                <div class="text-center py-4">
+                    <div style="font-size: 3rem; margin-bottom: 1rem;">👑</div>
+                    <h6 class="text-success fw-bold">Master Level Achieved!</h6>
+                    <p class="text-muted small mt-2">You've reached the highest milestone! Keep up the great work!</p>
+                </div>
+            `;
+            return;
+        }
+        
+        const progress = (points / nextMilestone) * 100;
+        const pointsNeeded = nextMilestone - points;
+        const eventsNeeded = Math.ceil(pointsNeeded / 50);
+        
+        let html = `
+            <div>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span><strong style="font-size: 1.1rem;">${nextMilestone}pts Milestone</strong></span>
+                    <span class="badge bg-info" style="font-weight: 600;">${pointsNeeded} left</span>
+                </div>
+                <div class="progress" style="height: 12px; border-radius: 1rem; background: #e5e7eb;">
+                    <div class="progress-bar" role="progressbar" 
+                         style="width: ${progress}%; background: linear-gradient(90deg, #10b981 0%, #059669 100%); border-radius: 1rem; transition: width 0.5s ease;" 
+                         aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mt-3">
+                    <small class="text-muted"><i class="bi bi-lightning-fill" style="color: #f59e0b;"></i> ${eventsNeeded} ${eventsNeeded === 1 ? 'event' : 'events'} to go</small>
+                    <small style="color: #667eea; font-weight: 600;">${Math.round(progress)}% there</small>
+                </div>
+            </div>
+        `;
+        
+        document.getElementById('milestoneProgress').innerHTML = html;
+    } catch (error) {
+        console.error('Error loading milestone progress:', error);
+    }
+}
+
+// Helper function to format dates
+function formatDate(dateString) {
+    if (!dateString) return 'N/A';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', { 
+        year: 'numeric', 
+        month: 'short', 
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+}
+
+async function loadDashboard() {
+    const user = getCurrentUser();
+    if (!user) return;
+
+    document.getElementById('citizenName').textContent = user.first_name || user.username;
+    
+    // Check verification status
+    if (!user.is_verified) {
+        document.getElementById('verificationAlert').innerHTML = `
+            <div class="alert alert-warning d-flex align-items-center" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                <div>
+                    <strong>Account Not Verified!</strong> Please complete your profile verification to redeem rewards.
+                    <a href="/citizen-profile/" class="alert-link">Verify Now</a>
+                </div>
+            </div>
+        `;
+    }
+
+    // Load data in parallel
+    await Promise.all([
+        loadPoints(),
+        loadRecentAttendance(),
+        loadRecentRedemptions(),
+        loadPointsConverter(),
+        loadMilestoneProgress()
+    ]);
+}
+
+async function loadPoints() {
+    try {
+        const result = await AuthAPI.getProfile();
+        if (result.ok) {
+            document.getElementById('pointsBalance').textContent = result.data.points_balance || 0;
+        }
+    } catch (error) {
+        console.error('Error loading points:', error);
+    }
+}
+
+async function loadRecentRedemptions() {
+    const container = document.getElementById('recentRedemptions');
+    
+    try {
+        const result = await RedemptionsAPI.getMyRedemptions();
+        
+        if (result.ok && result.data.results && result.data.results.length > 0) {
+            const redemptions = result.data.results.slice(0, 5);
+            
+            container.innerHTML = redemptions.map((redemption, index) => {
+                let statusColor = '#6b7280';
+                let statusBg = '#f3f4f6';
+                let statusIcon = 'clock';
+                
+                switch(redemption.status) {
+                    case 'APPROVED': 
+                        statusColor = '#10b981';
+                        statusBg = '#f0fdf4';
+                        statusIcon = 'check-circle-fill';
+                        break;
+                    case 'PENDING': 
+                        statusColor = '#f59e0b';
+                        statusBg = '#fffbeb';
+                        statusIcon = 'hourglass-split';
+                        break;
+                    case 'CLAIMED':
+                        statusColor = '#667eea';
+                        statusBg = '#f0f4ff';
+                        statusIcon = 'hand-thumbs-up-fill';
+                        break;
+                    case 'REJECTED': 
+                        statusColor = '#ef4444';
+                        statusBg = '#fef2f2';
+                        statusIcon = 'x-circle-fill';
+                        break;
+                }
+                
+                return `
+                    <div style="padding: 1rem; border-radius: 1rem; background: ${statusBg}; margin-bottom: ${index < redemptions.length - 1 ? '1rem' : '0'}; border-left: 4px solid ${statusColor};">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div style="flex: 1;">
+                                <h6 class="mb-1 fw-bold">${redemption.reward_title}</h6>
+                                <small class="text-muted">
+                                    <i class="bi bi-calendar"></i> ${formatDate(redemption.redeemed_at)}
+                                </small>
+                            </div>
+                            <div class="text-end">
+                                <div style="font-weight: 700; color: #ef4444; font-size: 1.1rem; margin-bottom: 0.5rem;">-${redemption.points_cost} pts</div>
+                                <small style="color: ${statusColor}; font-weight: 600; display: flex; align-items: center; gap: 0.25rem; justify-content: flex-end;">
+                                    <i class="bi bi-${statusIcon}"></i> ${redemption.status}
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        } else {
+            container.innerHTML = `
+                <div class="text-center py-5">
+                    <div style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.5;">🎁</div>
+                    <p class="text-muted fw-5">No redemptions yet</p>
+                    <p class="text-muted small mb-3">Earn points and redeem amazing rewards!</p>
+                    <a href="/citizen-rewards/" class="btn btn-primary" style="border-radius: 0.75rem;">
+                        <i class="bi bi-gift"></i> Browse Rewards
+                    </a>
+                </div>
+            `;
+        }
+    } catch (error) {
+        container.innerHTML = '<div class="alert alert-danger">Error loading redemptions</div>';
+    }
+}
+
+async function loadRecentAttendance() {
+    const container = document.getElementById('recentAttendance');
+    
+    try {
+        const result = await EventsAPI.getMyAttendance();
+        
+        if (result.ok && result.data.results && result.data.results.length > 0) {
+            const attendances = result.data.results.slice(0, 5);
+            
+            // Update stats
+            document.getElementById('eventsAttended').textContent = result.data.count;
+            
+            const totalPoints = attendances.reduce((sum, a) => sum + a.points_awarded, 0);
+            document.getElementById('totalPointsEarned').textContent = totalPoints;
+            
+            container.innerHTML = attendances.map((attendance, index) => `
+                <div style="padding: 1rem; border-radius: 1rem; background: #f9fafb; margin-bottom: ${index < attendances.length - 1 ? '1rem' : '0'}; border-left: 4px solid #f59e0b; transition: transform 0.2s ease;">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div style="flex: 1;">
+                            <h6 class="mb-1 fw-bold">${attendance.event_title}</h6>
+                            <small class="text-muted">
+                                <i class="bi bi-calendar"></i> ${formatDate(attendance.event_date)}
+                            </small><br>
+                            <small class="text-muted">
+                                <i class="bi bi-geo-alt"></i> ${attendance.event_location}
+                            </small>
+                        </div>
+                        <div class="text-end">
+                            <div style="font-weight: 700; color: #10b981; font-size: 1.1rem; margin-bottom: 0.5rem;">+${attendance.points_awarded} pts</div>
+                            ${attendance.is_verified ? 
+                                '<small style="color: #10b981; font-weight: 600;"><i class="bi bi-check-circle-fill"></i> Verified</small>' : 
+                                '<small style="color: #f59e0b; font-weight: 600;"><i class="bi bi-clock"></i> Pending</small>'
+                            }
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        } else {
+            container.innerHTML = `
+                <div class="text-center py-5">
+                    <div style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.5;">📅</div>
+                    <p class="text-muted fw-5">No attendance records yet</p>
+                    <p class="text-muted small mb-3">Start attending events to earn points!</p>
+                    <a href="/citizen-events/" class="btn btn-primary" style="border-radius: 0.75rem;">
+                        <i class="bi bi-calendar-event"></i> Browse Events
+                    </a>
+                </div>
+            `;
+            document.getElementById('eventsAttended').textContent = '0';
+            document.getElementById('totalPointsEarned').textContent = '0';
+        }
+    } catch (error) {
+        container.innerHTML = '<div class="alert alert-danger">Error loading attendance</div>';
+    }
+}
+
+function showQRCode() {
+    const user = getCurrentUser();
+    if (!user) return;
+    
+    const qrContainer = document.getElementById('qrCodeContainer');
+    // In a real app, this would generate a QR code from the user's ID
+    // For now, we'll use a placeholder or a library if available
+    qrContainer.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${user.id}" alt="QR Code" class="img-fluid">`;
+    
+    const modal = new bootstrap.Modal(document.getElementById('qrModal'));
+    modal.show();
+}
+
+function downloadQR() {
+    // Implementation for downloading QR code
+    showToast('Download started...', 'info');
+}
+
+document.addEventListener('DOMContentLoaded', loadDashboard);
+</script>
+{% endblock %}

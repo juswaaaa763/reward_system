@@ -1,0 +1,513 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Community Reward System - Staff{% endblock %}</title>
+    
+    <!-- Icon Font -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    
+    <!-- Tailwind CSS -->
+    <link rel="stylesheet" href="{% static 'css/tailwind.css' %}">
+    
+    <!-- Scripts -->
+    <script src="{% static 'js/Authentications.js' %}?v=1.0"></script>
+    <script src="{% static 'js/Api.js' %}?v=1.1"></script>
+    <script src="{% static 'js/modern-ui.js' %}"></script>
+    
+    {% block extra_css %}{% endblock %}
+    
+    <style>
+        :root {
+            --primary: #3B82F6;
+            --primary-dark: #1E40AF;
+            --secondary: #8B5CF6;
+            --success: #10B981;
+            --warning: #F59E0B;
+            --danger: #EF4444;
+        }
+        
+        html { scroll-behavior: smooth; }
+        body { background: linear-gradient(135deg, #f8fafc 0%, #f0f9ff 100%); margin: 0; padding: 0; }
+        
+        /* ========== ADMIN INTERFACE LAYOUT ========== */
+        .admin-interface {
+            display: flex;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #f8fafc 0%, #f0f9ff 100%);
+        }
+        
+        /* Sidebar */
+        .admin-sidebar {
+            width: 280px;
+            background: white;
+            border-right: 1px solid #e2e8f0;
+            position: fixed;
+            left: 0;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+            box-shadow: 2px 0 8px rgba(0, 0, 0, 0.05);
+            z-index: 1000;
+        }
+        
+        .admin-sidebar-header {
+            padding: 24px 20px;
+            border-bottom: 1px solid #f1f5f9;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .admin-sidebar-header h3 {
+            color: white;
+            margin: 0;
+            font-size: 18px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .admin-sidebar-header i {
+            font-size: 20px;
+        }
+        
+        .admin-nav {
+            padding: 12px 0;
+        }
+        
+        .admin-nav-section {
+            margin: 16px 0;
+            padding: 0 12px;
+        }
+        
+        .admin-nav-section-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 8px 12px;
+            margin: 0;
+        }
+        
+        .admin-nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            color: #64748b;
+            text-decoration: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            margin: 4px 0;
+        }
+        
+        .admin-nav-link:hover {
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+        
+        .admin-nav-link.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .admin-nav-link i {
+            font-size: 16px;
+            width: 20px;
+            text-align: center;
+        }
+        
+        /* Main Content Area */
+        .admin-main {
+            margin-left: 280px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        
+        /* Admin Header */
+        .admin-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 16px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.2);
+            z-index: 999;
+        }
+        
+        .admin-header-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        
+        .admin-header-title {
+            font-size: 20px;
+            font-weight: 700;
+        }
+        
+        .admin-header-right {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+        
+        .admin-user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .admin-user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+        
+        .admin-user-greeting {
+            font-size: 14px;
+        }
+        
+        .admin-user-name {
+            font-weight: 600;
+            display: block;
+        }
+        
+        .admin-logout-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .admin-logout-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+        
+        /* Content Area */
+        .admin-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 32px;
+            background: linear-gradient(135deg, #f8fafc 0%, #f0f9ff 100%);
+        }
+        
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .admin-sidebar {
+                width: 240px;
+            }
+            
+            .admin-main {
+                margin-left: 240px;
+            }
+            
+            .admin-content {
+                padding: 24px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .admin-interface {
+                flex-direction: column;
+            }
+            
+            /* Mobile Sidebar - Slide in from left */
+            .admin-sidebar {
+                width: 280px;
+                height: 100vh;
+                position: fixed;
+                top: 0;
+                left: -280px;
+                transition: left 0.3s ease;
+                z-index: 1002;
+                border-right: 1px solid #e2e8f0;
+                box-shadow: 4px 0 8px rgba(0,0,0,0.1);
+                overflow-y: auto;
+                transform: none;
+                max-height: none;
+            }
+            
+            .admin-sidebar.active {
+                left: 0;
+            }
+            
+            /* Overlay */
+            .sidebar-overlay {
+                display: none;
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 1001;
+                backdrop-filter: blur(2px);
+            }
+            
+            .sidebar-overlay.active {
+                display: block;
+            }
+            
+            .admin-main {
+                margin-left: 0;
+                min-height: 100vh;
+                width: 100%;
+            }
+            
+            .admin-header {
+                padding: 12px 16px;
+                gap: 16px;
+                height: 60px;
+                display: flex;
+                align-items: center;
+            }
+            
+            .admin-header-title {
+                font-size: 16px;
+                display: none;
+            }
+            
+            .admin-header-right {
+                gap: 12px;
+                margin-left: auto;
+            }
+            
+            .admin-user-info {
+                gap: 8px;
+                display: flex;
+                align-items: center;
+            }
+            
+            .admin-user-greeting {
+                display: none;
+            }
+            
+            .admin-user-avatar {
+                width: 32px;
+                height: 32px;
+                font-size: 16px;
+            }
+            
+            .admin-logout-btn {
+                padding: 6px 12px;
+                font-size: 12px;
+            }
+            
+            .admin-content {
+                padding: 16px;
+                overflow-x: hidden;
+            }
+            
+            .admin-nav {
+                padding: 12px 0;
+            }
+            
+            .admin-nav-section {
+                margin: 12px 0;
+            }
+            
+            .admin-nav-link {
+                font-size: 13px;
+                padding: 8px 12px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .admin-sidebar-header {
+                padding: 16px 12px;
+            }
+            
+            .admin-sidebar-header h3 {
+                font-size: 16px;
+            }
+            
+            .admin-header {
+                padding: 10px 12px;
+                height: 50px;
+            }
+            
+            .admin-user-avatar {
+                width: 28px;
+                height: 28px;
+                font-size: 14px;
+            }
+            
+            .admin-logout-btn {
+                padding: 4px 8px;
+                font-size: 11px;
+                gap: 4px;
+            }
+            
+            .admin-logout-btn span {
+                display: none;
+            }
+            
+            .admin-content {
+                padding: 12px;
+            }
+            
+            .admin-nav-link {
+                font-size: 12px;
+                padding: 6px 10px;
+            }
+        }
+        
+        /* Scrollbar */
+        .admin-sidebar::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .admin-sidebar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        
+        .admin-sidebar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        
+        .admin-sidebar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body>
+    <div class="admin-interface">
+        <!-- Sidebar Overlay -->
+        <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+        <!-- Sidebar Navigation -->
+        <aside class="admin-sidebar">
+            <div class="admin-sidebar-header">
+                <h3><i class="bi bi-shield-check"></i> Reward System</h3>
+            </div>
+            
+            <nav class="admin-nav">
+                <!-- Main -->
+                <div class="admin-nav-section">
+                    <p class="admin-nav-section-title">Main</p>
+                    <a href="/staff-dashboard/" class="admin-nav-link {% if request.path == '/staff-dashboard/' %}active{% endif %}">
+                        <i class="bi bi-speedometer2"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </div>
+                
+                <!-- Management -->
+                <div class="admin-nav-section">
+                    <p class="admin-nav-section-title">Management</p>
+                    <a href="/staff-citizens/" class="admin-nav-link {% if 'citizens' in request.path %}active{% endif %}">
+                        <i class="bi bi-people"></i>
+                        <span>Manage Citizens</span>
+                    </a>
+                    <a href="/staff-manage-redemptions/" class="admin-nav-link {% if 'redemptions' in request.path %}active{% endif %}">
+                        <i class="bi bi-receipt"></i>
+                        <span>Manage Redemptions</span>
+                    </a>
+                    <a href="/staff-scan-qr/" class="admin-nav-link {% if 'scan-qr' in request.path %}active{% endif %}">
+                        <i class="bi bi-qr-code-scan"></i>
+                        <span>Scan Redemptions</span>
+                    </a>
+                    <a href="/staff-events/" class="admin-nav-link {% if 'events' in request.path %}active{% endif %}">
+                        <i class="bi bi-calendar-event"></i>
+                        <span>Manage Events</span>
+                    </a>
+                    <a href="/staff-analytics/" class="admin-nav-link {% if 'analytics' in request.path %}active{% endif %}">
+                        <i class="bi bi-graph-up"></i>
+                        <span>Analytics</span>
+                    </a>
+                    <a href="/staff-bulk-operations/" class="admin-nav-link {% if 'bulk' in request.path %}active{% endif %}">
+                        <i class="bi bi-layers"></i>
+                        <span>Bulk Operations</span>
+                    </a>
+                    <!-- <a href="/staff-accounts/" class="admin-nav-link {% if 'accounts' in request.path %}active{% endif %}">
+                        <i class="bi bi-person-badge"></i>
+                        <span>Staff Accounts</span>
+                    </a> -->
+                </div>
+            </nav>
+        </aside>
+        
+        <!-- Main Content -->
+        <div class="admin-main">
+            <!-- Header -->
+            <header class="admin-header">
+                <div class="admin-header-left">
+                    <i class="bi bi-list" style="font-size: 20px; cursor: pointer;" onclick="toggleSidebar()"></i>
+                </div>
+                
+                <div class="admin-header-right">
+                    <div class="admin-user-info">
+                        <div class="admin-user-avatar">
+                            <i class="bi bi-person-fill"></i>
+                        </div>
+                        <div class="admin-user-greeting">
+                            <span>Welcome</span>
+                            <span class="admin-user-name" id="userName">Staff</span>
+                        </div>
+                    </div>
+                    <button class="admin-logout-btn" onclick="logout()">
+                        <i class="bi bi-box-arrow-right"></i>
+                        <span>Logout</span>
+                    </button>
+                </div>
+            </header>
+            
+            <!-- Content Area -->
+            <main class="admin-content">
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+    
+    <script>
+        // Toggle sidebar on mobile
+        function toggleSidebar() {
+            const sidebar = document.querySelector('.admin-sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            sidebar.classList.toggle('active');
+            if (overlay) overlay.classList.toggle('active');
+        }
+        
+        // Load user info
+        document.addEventListener('DOMContentLoaded', function() {
+            const user = getCurrentUser();
+            if (user && user.first_name) {
+                document.getElementById('userName').textContent = user.first_name;
+            }
+        });
+        
+        // Logout function
+        function logout() {
+            localStorage.removeItem('access_token');
+            localStorage.removeItem('refresh_token');
+            localStorage.removeItem('user');
+            window.location.href = '/';
+        }
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

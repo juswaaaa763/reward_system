@@ -1,0 +1,237 @@
+{% extends 'base.html' %}
+{% block title %}Create Event - Admin{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-8 max-w-4xl mx-auto">
+    <!-- Header -->
+    <div class="mb-8 text-center">
+        <h1 class="text-3xl font-bold text-slate-900">Create New Event</h1>
+        <p class="text-slate-500 mt-2 text-lg">Fill in the details to organize a community activity</p>
+    </div>
+
+    <!-- Form -->
+    <div class="glass-card p-6 md:p-8 relative overflow-hidden">
+        <!-- Decorative background element -->
+        <div class="absolute top-0 right-0 w-64 h-64 bg-blue-50 rounded-full blur-3xl -z-10 opacity-50 transform translate-x-1/2 -translate-y-1/2"></div>
+        
+        <form id="createEventForm" class="space-y-6 relative z-10">
+            <div class="bg-gradient-to-br from-blue-50 to-blue-50/30 p-5 rounded-2xl border border-blue-100 transition-all hover:shadow-sm">
+                <label for="title" class="block text-sm font-bold text-slate-700 mb-2">Event Title <span class="text-red-500">*</span></label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i class="bi bi-type-h1 text-blue-400"></i>
+                    </div>
+                    <input type="text" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:border-brand-blue focus:ring-4 focus:ring-blue-100 outline-none transition-all font-medium text-slate-800 placeholder-slate-400" id="title" placeholder="e.g., Community Clean-up Drive" required>
+                </div>
+            </div>
+
+            <div class="bg-gradient-to-br from-indigo-50 to-indigo-50/30 p-5 rounded-2xl border border-indigo-100 transition-all hover:shadow-sm">
+                <label for="description" class="block text-sm font-bold text-slate-700 mb-2">Description <span class="text-red-500">*</span></label>
+                <div class="relative">
+                    <div class="absolute top-3 left-3 pointer-events-none">
+                        <i class="bi bi-card-text text-indigo-400"></i>
+                    </div>
+                    <textarea class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none transition-all font-medium text-slate-800 placeholder-slate-400" id="description" rows="4" placeholder="Describe the event purpose, activities, and what to bring..." required></textarea>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-gradient-to-br from-purple-50 to-purple-50/30 p-5 rounded-2xl border border-purple-100 transition-all hover:shadow-sm">
+                    <label for="event_date" class="block text-sm font-bold text-slate-700 mb-2">Event Date <span class="text-red-500">*</span></label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="bi bi-calendar-event text-purple-400"></i>
+                        </div>
+                        <input type="date" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:border-purple-500 focus:ring-4 focus:ring-purple-100 outline-none transition-all font-medium text-slate-800" id="event_date" required>
+                    </div>
+                </div>
+                
+                <div class="bg-gradient-to-br from-pink-50 to-pink-50/30 p-5 rounded-2xl border border-pink-100 transition-all hover:shadow-sm">
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Time Schedule <span class="text-red-500">*</span></label>
+                    <div class="flex items-center gap-2">
+                        <div class="relative flex-1">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i class="bi bi-clock text-pink-400"></i>
+                            </div>
+                            <input type="time" class="w-full pl-10 pr-2 py-3 rounded-xl border border-slate-200 focus:border-pink-500 focus:ring-4 focus:ring-pink-100 outline-none transition-all font-medium text-slate-800" id="start_time" required>
+                        </div>
+                        <span class="text-slate-400 font-medium">to</span>
+                        <div class="relative flex-1">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i class="bi bi-clock-history text-pink-400"></i>
+                            </div>
+                            <input type="time" class="w-full pl-10 pr-2 py-3 rounded-xl border border-slate-200 focus:border-pink-500 focus:ring-4 focus:ring-pink-100 outline-none transition-all font-medium text-slate-800" id="end_time" required>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-gradient-to-br from-orange-50 to-orange-50/30 p-5 rounded-2xl border border-orange-100 transition-all hover:shadow-sm">
+                <label for="location" class="block text-sm font-bold text-slate-700 mb-2">Location <span class="text-red-500">*</span></label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i class="bi bi-geo-alt text-orange-400"></i>
+                    </div>
+                    <input type="text" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:border-orange-500 focus:ring-4 focus:ring-orange-100 outline-none transition-all font-medium text-slate-800 placeholder-slate-400" id="location" placeholder="e.g., Naval Gym." required>
+                </div>
+            </div>
+
+            <div class="bg-gradient-to-br from-yellow-50 to-yellow-50/30 p-5 rounded-2xl border border-yellow-100 transition-all hover:shadow-sm">
+                <label for="reward_points" class="block text-sm font-bold text-slate-700 mb-2">Reward Points <span class="text-red-500">*</span></label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i class="bi bi-star text-yellow-500"></i>
+                    </div>
+                    <input type="number" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:border-yellow-500 focus:ring-4 focus:ring-yellow-100 outline-none transition-all font-medium text-slate-800 placeholder-slate-400" id="reward_points" min="1" placeholder="e.g., 50" required>
+                </div>
+                <p class="text-xs text-slate-500 mt-2 ml-1 flex items-center gap-1">
+                    <i class="bi bi-info-circle"></i> Points awarded to citizens upon attendance verification
+                </p>
+            </div>
+
+            <div class="flex items-center gap-4 p-5 bg-gradient-to-r from-green-50 via-emerald-50 to-teal-50 rounded-2xl border-2 border-green-100 shadow-sm hover:shadow-md transition-all cursor-pointer" onclick="document.getElementById('is_active').click()">
+                <div class="relative flex items-center">
+                    <input type="checkbox" class="w-6 h-6 text-brand-blue rounded focus:ring-2 focus:ring-green-300 border-slate-300 cursor-pointer" id="is_active" checked onclick="event.stopPropagation()">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-slate-900 cursor-pointer" for="is_active">
+                        <i class="bi bi-lightning-charge-fill text-yellow-500 mr-1"></i>Event is Active
+                    </label>
+                    <p class="text-xs text-slate-600 mt-0.5">Citizens can scan QR codes immediately after creation</p>
+                </div>
+            </div>
+
+            <div class="flex gap-4 pt-6">
+                <a href="/admin-events/" class="flex-1 px-6 py-4 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl font-bold transition-all text-center shadow-sm hover:shadow-md">
+                    Cancel
+                </a>
+                <button type="submit" class="flex-1 px-6 py-4 bg-gradient-to-r from-brand-blue to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white rounded-xl font-bold shadow-lg shadow-blue-500/30 transition-all hover:shadow-xl hover:scale-[1.02] transform flex items-center justify-center gap-2">
+                    <i class="bi bi-plus-circle-fill"></i> Create Event
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Success Message -->
+    <div id="successMessage" class="hidden mt-8 glass-card p-8 border-l-4 border-green-500 animate-fade-in">
+        <div class="flex flex-col md:flex-row items-center md:items-start gap-6">
+            <div class="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center text-green-600 flex-shrink-0 shadow-inner">
+                <i class="bi bi-check-lg text-3xl"></i>
+            </div>
+            <div class="flex-1 text-center md:text-left">
+                <h3 class="text-2xl font-bold text-slate-900">Event Created Successfully!</h3>
+                <p class="text-slate-500 mt-1 text-lg">The event has been added to the system and is ready for participants.</p>
+                
+                <div class="mt-6 flex flex-col sm:flex-row gap-4 justify-center md:justify-start">
+                    <a href="/admin-events/" class="px-6 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-semibold transition-colors">
+                        Back to Events
+                    </a>
+                    <button onclick="window.location.reload()" class="px-6 py-2 bg-brand-blue hover:bg-blue-700 text-white rounded-lg font-semibold transition-colors shadow-md shadow-blue-500/20">
+                        Create Another
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="mt-8 pt-8 border-t border-slate-100">
+            <h4 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                <i class="bi bi-qr-code"></i> Event QR Code
+            </h4>
+            <div id="qrCodePreview" class="bg-slate-50 rounded-2xl p-8 border border-slate-200 flex justify-center">
+                <!-- QR Code content loaded here -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Set minimum date to today
+document.getElementById('event_date').min = new Date().toISOString().split('T')[0];
+
+document.getElementById('createEventForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const formData = {
+        title: document.getElementById('title').value,
+        description: document.getElementById('description').value,
+        event_date: document.getElementById('event_date').value,
+        start_time: document.getElementById('start_time').value,
+        end_time: document.getElementById('end_time').value,
+        location: document.getElementById('location').value,
+        reward_points: parseInt(document.getElementById('reward_points').value),
+        is_active: document.getElementById('is_active').checked
+    };
+    
+    showLoading();
+    
+    try {
+        const result = await EventsAPI.create(formData);
+        
+        if (result.ok) {
+            showToast('Event created successfully with QR code!', 'success');
+            
+            // Show success message with QR code
+            const successDiv = document.getElementById('successMessage');
+            const qrPreview = document.getElementById('qrCodePreview');
+            
+            if (result.data.event && result.data.event.qr_code_url) {
+                qrPreview.innerHTML = `
+                    <div class="flex flex-col items-center text-center w-full max-w-md">
+                        <div class="bg-white p-6 border-4 border-slate-900 rounded-3xl shadow-xl mb-6 relative group">
+                            <div class="absolute -top-3 -right-3 w-8 h-8 bg-green-500 rounded-full flex items-center justify-center text-white shadow-lg">
+                                <i class="bi bi-check-lg font-bold"></i>
+                            </div>
+                            <img src="${result.data.event.qr_code_url}" class="w-64 h-64 object-contain group-hover:scale-105 transition-transform duration-300">
+                            <p class="mt-4 text-sm font-bold text-slate-900 tracking-wider uppercase">Scan to Join</p>
+                        </div>
+                        
+                        <div class="flex flex-col sm:flex-row gap-3 w-full">
+                            <a href="${result.data.event.qr_code_url}" download="event-qr-${result.data.event.id}.png" class="flex-1 px-6 py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold transition-all shadow-lg shadow-slate-900/20 flex items-center justify-center gap-2">
+                                <i class="bi bi-download"></i> Download
+                            </a>
+                            <button onclick="window.print()" class="flex-1 px-6 py-3 bg-white border-2 border-slate-200 hover:border-slate-300 text-slate-700 rounded-xl font-bold transition-all flex items-center justify-center gap-2">
+                                <i class="bi bi-printer"></i> Print
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            successDiv.classList.remove('hidden');
+            document.getElementById('createEventForm').classList.add('hidden'); // Hide form on success
+            
+            // Reset form
+            document.getElementById('createEventForm').reset();
+            document.getElementById('is_active').checked = true;
+            
+            // Scroll to success message
+            successDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+            const errors = result.data;
+            let errorMessage = 'Failed to create event: ';
+            if (typeof errors === 'object') {
+                errorMessage += Object.values(errors).flat().join(', ');
+            } else {
+                errorMessage += errors;
+            }
+            showToast(errorMessage, 'error');
+        }
+    } catch (error) {
+        showToast('Network error. Please try again.', 'error');
+    } finally {
+        hideLoading();
+    }
+});
+
+// Validate end time is after start time
+document.getElementById('end_time').addEventListener('change', function() {
+    const startTime = document.getElementById('start_time').value;
+    const endTime = this.value;
+    
+    if (startTime && endTime && endTime <= startTime) {
+        showToast('End time must be after start time', 'warning');
+        this.value = '';
+    }
+});
+</script>
+{% endblock %}

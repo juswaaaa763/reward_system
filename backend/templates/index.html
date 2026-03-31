@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    {% load static %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Community Reward System - Earn Rewards, Build Community</title>
+    
+    <!-- Icon Font -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    
+    <!-- Tailwind CSS -->
+    <link rel="stylesheet" href="{% static 'css/tailwind.css' %}">
+    
+    <!-- Scripts -->
+    <script src="{% static 'js/Authentications.js' %}"></script>
+    <script src="{% static 'js/Api.js' %}"></script>
+    <script src="{% static 'js/modern-ui.js' %}"></script>
+    
+    <style>
+        :root {
+            --primary: #3B82F6;
+            --primary-dark: #1E40AF;
+            --secondary: #8B5CF6;
+            --success: #10B981;
+            --warning: #F59E0B;
+            --danger: #EF4444;
+        }
+        
+        html { scroll-behavior: smooth; }
+        
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #f8fafc 0%, #f0f9ff 100%);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+        
+        /* Navigation */
+        nav {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+        
+        .nav-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+        
+        .nav-links a {
+            text-decoration: none;
+            color: #64748b;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .nav-links a:hover {
+            color: #667eea;
+        }
+        
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s ease;
+        }
+        
+        .nav-links a:hover::after {
+            width: 100%;
+        }
+        
+        .auth-buttons {
+            display: flex;
+            gap: 1rem;
+        }
+        
+        .btn-auth {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+        
+        .btn-login {
+            background: transparent;
+            color: #667eea;
+            border: 2px solid #667eea;
+        }
+        
+        .btn-login:hover {
+            background: #f0f4ff;
+            transform: translateY(-2px);
+        }
+        
+        .btn-register {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn-register:hover {
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+            transform: translateY(-2px);
+        }
+        
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none;
+            }
+            
+            .auth-buttons {
+                gap: 0.5rem;
+            }
+            
+            .btn-auth {
+                padding: 0.5rem 1rem;
+                font-size: 0.8rem;
+            }
+        }
+        
+        /* Interactive Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+        
+        .animate-fade-in-up {
+            animation: fadeInUp 0.6s ease-out forwards;
+        }
+        
+        .animate-slide-down {
+            animation: slideDown 0.5s ease-out;
+        }
+        
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        .card-interactive {
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .card-interactive::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s ease;
+            z-index: 10;
+        }
+        
+        .card-interactive:hover::before {
+            left: 100%;
+        }
+        
+        .interactive-stat {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .interactive-stat:hover {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+        
+        .feature-card {
+            background: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            border: 1px solid #e2e8f0;
+            transition: all 0.3s ease;
+            height: 100%;
+        }
+        
+        .feature-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px rgba(102, 126, 234, 0.2);
+            border-color: #667eea;
+        }
+        
+        .step-number {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            font-weight: 700;
+            font-size: 1.5rem;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .step-number:hover {
+            transform: scale(1.15) rotate(5deg);
+        }
+        
+        .step-number::after {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            z-index: -1;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .step-number:hover::after {
+            opacity: 0.2;
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #667eea, #764ba2, #ec4899);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            background-size: 200% 200%;
+            animation: gradientShift 3s ease infinite;
+        }
+        
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            animation: fadeInUp 0.3s ease-out;
+            padding: 1rem;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 1rem;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slideDown 0.3s ease-out;
+        }
+        
+        .modal-header {
+            padding: 2rem;
+            border-bottom: 1px solid #e2e8f0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .modal-header h2 {
+            margin: 0;
+            font-size: 1.5rem;
+        }
+        
+        .modal-body {
+            padding: 2rem;
+        }
+        
+        .modal-footer {
+            padding: 2rem;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            gap: 1rem;
+            justify-content: flex-end;
+        }
+        
+        .input-field {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 0.5rem;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            margin-bottom: 1rem;
+        }
+        
+        .input-field:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            transform: translateY(-2px);
+        }
+        
+        .btn-primary {
+            padding: 0.75rem 1.5rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn-secondary {
+            padding: 0.75rem 1.5rem;
+            background: #f1f5f9;
+            color: #334155;
+            border: none;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-secondary:hover {
+            background: #e2e8f0;
+            transform: translateY(-2px);
+        }
+        
+        /* Missing CSS Classes for Landing Page */
+        
+        /* Gradient Backgrounds */
+        .gradient-stunning {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+        }
+        
+        .gradient-text-stunning {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        /* Blob Animations */
+        @keyframes blob {
+            0%, 100% {
+                transform: translate(0, 0) scale(1);
+            }
+            25% {
+                transform: translate(20px, -50px) scale(1.1);
+            }
+            50% {
+                transform: translate(-20px, 20px) scale(0.9);
+            }
+            75% {
+                transform: translate(50px, 50px) scale(1.05);
+            }
+        }
+        
+        .blob {
+            position: absolute;
+        }
+        
+        .animate-blob {
+            animation: blob 7s infinite;
+        }
+        
+        .animation-delay-2000 {
+            animation-delay: 2s;
+        }
+        
+        .animation-delay-4000 {
+            animation-delay: 4s;
+        }
+        
+        .animation-delay-6000 {
+            animation-delay: 6s;
+        }
+        
+        /* Slide Animations */
+        @keyframes slide-up {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .animate-slide-up {
+            animation: slide-up 0.6s ease-out forwards;
+        }
+        
+        /* Brand Purple Color */
+        .brand-purple {
+            color: #667eea;
+        }
+    
+    </style>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav>
+        <div class="nav-container">
+            <div class="logo">
+                <i class="bi bi-award"></i>
+                CommunityRewards
+            </div>
+            <ul class="nav-links">
+                <li><a href="#features" onclick="document.getElementById('features').scrollIntoView({behavior: 'smooth'})">Features</a></li>
+                <li><a href="#how-it-works" onclick="document.getElementById('how-it-works').scrollIntoView({behavior: 'smooth'})">How It Works</a></li>
+                <li><a href="#stats" onclick="document.getElementById('stats').scrollIntoView({behavior: 'smooth'})">Impact</a></li>
+            </ul>
+            <div class="auth-buttons">
+                <button class="btn-auth btn-login" onclick="showLoginModal()">Login</button>
+                <button class="btn-auth btn-register" onclick="showRegisterModal()">Join Now</button>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Modal Container -->
+    <div id="modalContainer"></div>
+<!-- HERO SECTION - STUNNING GRADIENT -->
+<div class="relative overflow-hidden pt-32 pb-40 px-4 gradient-stunning">
+    <!-- Animated Background Elements -->
+    <div class="absolute inset-0">
+        <div class="blob bg-blue-400 w-96 h-96 rounded-full top-0 left-0 mix-blend-multiply filter blur-xl opacity-70 animate-blob"></div>
+        <div class="blob bg-purple-400 w-96 h-96 rounded-full top-0 right-0 mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-2000"></div>
+        <div class="blob bg-pink-400 w-96 h-96 rounded-full -bottom-8 left-20 mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-4000"></div>
+        <div class="blob bg-yellow-400 w-96 h-96 rounded-full -bottom-8 right-20 mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-6000"></div>
+    </div>
+    
+    <!-- Hero Content -->
+    <div class="max-w-6xl mx-auto relative z-10">
+        <div class="flex flex-col items-center justify-center gap-16 lg:gap-20">
+            <!-- Text & CTA - Centered -->
+            <div class="text-white text-center w-full">
+                <!-- Badge -->
+                <div class="mb-8 animate-slide-down flex justify-center">
+                    <span class="inline-flex items-center gap-2 px-4 py-2 bg-white/25 backdrop-blur-md rounded-full text-sm font-semibold border border-white/40 hover:bg-white/35 transition-all cursor-pointer text-white shadow-lg hover:shadow-xl hover:scale-105">
+                        <span class="text-lg">🌟</span> Community-Powered
+                    </span>
+                </div>
+                
+                <!-- Headline -->
+                <h1 class="text-5xl sm:text-6xl lg:text-7xl font-bold mb-8 leading-tight animate-slide-up text-white drop-shadow-lg" style="letter-spacing: -1px;">
+                    Earn Rewards,<br/><span class="gradient-text-stunning font-extrabold">Build Community</span>
+                </h1>
+                
+                <!-- Description -->
+                <p class="text-base sm:text-lg lg:text-xl mb-10 opacity-100 leading-relaxed animate-slide-up mx-auto text-white font-medium" style="animation-delay: 0.1s; max-width: 600px; text-shadow: 0 2px 4px rgba(0,0,0,0.2);">
+                    Participate in community events, help your neighbors, and earn points that unlock real rewards. Every action counts, every person matters.
+                </p>
+                
+                <!-- Stats Preview -->
+                <div class="grid grid-cols-3 gap-3 sm:gap-4 mb-12 animate-slide-up mx-auto w-fit" style="animation-delay: 0.2s;">
+                    <div class="glass-card rounded-xl p-4 sm:p-5 text-center hover:bg-white/40 transition-all cursor-pointer group transform hover:-translate-y-1">
+                        <div class="text-2xl sm:text-3xl font-bold group-hover:scale-110 transition-transform text-blue-600" id="statsEventsPreview">-</div>
+                        <div class="text-xs sm:text-sm font-semibold text-gray-700 mt-2">Active Events</div>
+                    </div>
+                    <div class="glass-card rounded-xl p-4 sm:p-5 text-center hover:bg-white/40 transition-all cursor-pointer group transform hover:-translate-y-1">
+                        <div class="text-2xl sm:text-3xl font-bold group-hover:scale-110 transition-transform text-purple-600" id="statsCitizensPreview">-</div>
+                        <div class="text-xs sm:text-sm font-semibold text-gray-700 mt-2">Members</div>
+                    </div>
+                    <div class="glass-card rounded-xl p-4 sm:p-5 text-center hover:bg-white/40 transition-all cursor-pointer group transform hover:-translate-y-1">
+                        <div class="text-2xl sm:text-3xl font-bold group-hover:scale-110 transition-transform text-pink-600" id="statsPointsPreview">-</div>
+                        <div class="text-xs sm:text-sm font-semibold text-gray-700 mt-2">Points Shared</div>
+                    </div>
+                </div>
+                
+                <!-- CTA Buttons -->
+                <div class="flex flex-col sm:flex-row gap-4 sm:gap-5 animate-slide-up justify-center" style="animation-delay: 0.3s;">
+                    <button onclick="showRegisterModal()" class="px-8 sm:px-10 py-4 bg-white text-brand-purple font-bold rounded-xl shadow-lg hover:shadow-2xl hover:scale-105 hover:-translate-y-1 active:scale-95 transition-all duration-300 text-base sm:text-lg flex items-center justify-center gap-2 cursor-pointer border-2 border-transparent hover:border-white" id="btnGetStarted">
+                        <i class="bi bi-rocket-takeoff text-xl"></i> <span>Join Now</span>
+                    </button>
+                    <button onclick="showLoginModal()" class="px-8 sm:px-10 py-4 border-2 border-white text-white font-bold rounded-xl hover:bg-white/20 hover:backdrop-blur-xl hover:scale-105 hover:-translate-y-1 active:scale-95 transition-all duration-300 text-base sm:text-lg flex items-center justify-center gap-2 cursor-pointer" id="btnSignIn">
+                        <i class="bi bi-box-arrow-in-right text-xl"></i> <span>Sign In</span>
+                    </button>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+</div>
+
+<!-- FEATURES SECTION - MODERN CARDS -->
+<div class="py-20 px-4 bg-gradient-to-b from-gray-50 to-white relative overflow-hidden" id="features">
+    <!-- Decorative Blobs -->
+    <div class="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
+        <div class="absolute top-1/4 -left-20 w-96 h-96 bg-blue-100 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob"></div>
+        <div class="absolute bottom-1/4 -right-20 w-96 h-96 bg-pink-100 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-2000"></div>
+    </div>
+
+    <div class="max-w-7xl mx-auto relative z-10">
+        <!-- Section Header -->
+        <div class="text-center mb-16">
+            <h2 class="text-4xl lg:text-5xl font-bold mb-4 gradient-text-stunning inline-block">Why Join Us?</h2>
+            <p class="text-xl text-gray-600 max-w-2xl mx-auto">Everything you need to make a difference in your community</p>
+        </div>
+
+        <!-- Feature Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <!-- Feature 1 -->
+            <div class="group cursor-pointer">
+                <div class="relative bg-white rounded-2xl p-8 shadow-lg hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-500 transform hover:-translate-y-2 border border-gray-100 overflow-hidden h-full">
+                    <!-- Gradient Border Animation -->
+                    <div class="absolute inset-0 bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 opacity-0 group-hover:opacity-10 transition-opacity duration-500"></div>
+                    
+                    <div class="relative">
+                        <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-blue-100 to-blue-50 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-500 shadow-inner">
+                            <i class="bi bi-calendar-event text-4xl text-blue-600"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold mb-3 text-gray-900">Participate in Events</h3>
+                        <p class="text-gray-600 leading-relaxed mb-4">
+                            Explore a variety of community-driven initiatives, from environmental campaigns to social gatherings. Make a real impact.
+                        </p>
+                        <div class="flex items-center gap-2 text-blue-600 font-semibold group-hover:gap-3 transition-all cursor-pointer" onclick="document.getElementById('how-it-works').scrollIntoView({behavior: 'smooth'})">
+                            <span>Learn More</span>
+                            <i class="bi bi-arrow-right"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feature 2 -->
+            <div class="group cursor-pointer">
+                <div class="relative bg-white rounded-2xl p-8 shadow-lg hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-500 transform hover:-translate-y-2 border border-gray-100 overflow-hidden h-full">
+                    <div class="absolute inset-0 bg-gradient-to-r from-purple-400 via-pink-400 to-red-400 opacity-0 group-hover:opacity-10 transition-opacity duration-500"></div>
+                    
+                    <div class="relative">
+                        <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-purple-100 to-purple-50 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-500 shadow-inner">
+                            <i class="bi bi-qr-code-scan text-4xl text-purple-600"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold mb-3 text-gray-900">Quick QR Scanning</h3>
+                        <p class="text-gray-600 leading-relaxed mb-4">
+                            Instant check-in with a single QR code scan. Your attendance is verified instantly, and points credited immediately.
+                        </p>
+                        <div class="flex items-center gap-2 text-purple-600 font-semibold group-hover:gap-3 transition-all cursor-pointer" onclick="document.getElementById('how-it-works').scrollIntoView({behavior: 'smooth'})">
+                            <span>See How</span>
+                            <i class="bi bi-arrow-right"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feature 3 -->
+            <div class="group cursor-pointer">
+                <div class="relative bg-white rounded-2xl p-8 shadow-lg hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-500 transform hover:-translate-y-2 border border-gray-100 overflow-hidden h-full">
+                    <div class="absolute inset-0 bg-gradient-to-r from-pink-400 via-red-400 to-yellow-400 opacity-0 group-hover:opacity-10 transition-opacity duration-500"></div>
+                    
+                    <div class="relative">
+                        <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-pink-100 to-pink-50 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-500 shadow-inner">
+                            <i class="bi bi-gift text-4xl text-pink-600"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold mb-3 text-gray-900">Redeem Rewards</h3>
+                        <p class="text-gray-600 leading-relaxed mb-4">
+                            Convert your points into valuable goods—from essentials to luxuries, the choice is yours.
+                        </p>
+                        <div class="flex items-center gap-2 text-pink-600 font-semibold group-hover:gap-3 transition-all cursor-pointer" onclick="document.getElementById('stats').scrollIntoView({behavior: 'smooth'})">
+                            <span>Browse Rewards</span>
+                            <i class="bi bi-arrow-right"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- HOW IT WORKS - ENHANCED -->
+<div class="py-20 px-4 bg-white" id="how-it-works">
+    <div class="max-w-7xl mx-auto">
+        <!-- Section Header -->
+        <div class="text-center mb-16">
+            <h2 class="text-4xl lg:text-5xl font-bold mb-4">Your Journey</h2>
+            <p class="text-xl text-gray-600 max-w-2xl mx-auto">4 simple steps to start making a difference</p>
+        </div>
+
+        <!-- Steps with Connection Lines -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-8 relative">
+            <!-- Connection Line (hidden on mobile) -->
+            <div class="hidden md:block absolute left-0 right-0 h-1 gradient-stunning z-0" style="top: 25%; opacity: 0.3;"></div>
+
+            <!-- Step 1 -->
+            <div class="relative z-10 text-center group">
+                <div class="mb-6 flex justify-center">
+                    <div class="w-24 h-24 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-5xl font-bold shadow-lg group-hover:scale-110 group-hover:shadow-blue-300/50 transition-all duration-300 relative ring-4 ring-white">
+                        1
+                        <div class="absolute inset-0 rounded-full bg-white/20 animate-pulse"></div>
+                    </div>
+                </div>
+                <h4 class="text-2xl font-bold mb-3 text-blue-600">Create Account</h4>
+                <p class="text-gray-600">Sign up with your basic information and join our community instantly</p>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="relative z-10 text-center group">
+                <div class="mb-6 flex justify-center">
+                    <div class="w-24 h-24 rounded-full bg-gradient-to-br from-purple-500 to-purple-600 flex items-center justify-center text-white text-5xl font-bold shadow-lg group-hover:scale-110 group-hover:shadow-purple-300/50 transition-all duration-300 relative ring-4 ring-white">
+                        2
+                        <div class="absolute inset-0 rounded-full bg-white/20 animate-pulse" style="animation-delay: 0.2s;"></div>
+                    </div>
+                </div>
+                <h4 class="text-2xl font-bold mb-3 text-purple-600">Get Verified</h4>
+                <p class="text-gray-600">Our team verifies your information to ensure community integrity</p>
+            </div>
+
+            <!-- Step 3 -->
+            <div class="relative z-10 text-center group">
+                <div class="mb-6 flex justify-center">
+                    <div class="w-24 h-24 rounded-full bg-gradient-to-br from-pink-500 to-pink-600 flex items-center justify-center text-white text-5xl font-bold shadow-lg group-hover:scale-110 group-hover:shadow-pink-300/50 transition-all duration-300 relative ring-4 ring-white">
+                        3
+                        <div class="absolute inset-0 rounded-full bg-white/20 animate-pulse" style="animation-delay: 0.4s;"></div>
+                    </div>
+                </div>
+                <h4 class="text-2xl font-bold mb-3 text-pink-600">Attend Events</h4>
+                <p class="text-gray-600">Participate in events and scan QR codes to earn points</p>
+            </div>
+
+            <!-- Step 4 -->
+            <div class="relative z-10 text-center group">
+                <div class="mb-6 flex justify-center">
+                    <div class="w-24 h-24 rounded-full bg-gradient-to-br from-yellow-400 to-yellow-500 flex items-center justify-center text-white text-5xl font-bold shadow-lg group-hover:scale-110 group-hover:shadow-yellow-300/50 transition-all duration-300 relative ring-4 ring-white">
+                        4
+                        <div class="absolute inset-0 rounded-full bg-white/20 animate-pulse" style="animation-delay: 0.6s;"></div>
+                    </div>
+                </div>
+                <h4 class="text-2xl font-bold mb-3 text-yellow-600">Earn & Redeem</h4>
+                <p class="text-gray-600">Redeem your points for amazing rewards and celebrate wins</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- STATISTICS SECTION - GLASS MORPHISM -->
+<div class="py-20 px-4 gradient-stunning relative overflow-hidden" id="stats">
+    <!-- Background Pattern -->
+    <div class="absolute inset-0 opacity-10">
+        <div class="absolute inset-0" style="background-image: radial-gradient(circle at 1px 1px, white 1px, transparent 1px); background-size: 50px 50px;"></div>
+    </div>
+
+    <div class="max-w-7xl mx-auto relative z-10">
+        <!-- Section Header -->
+        <div class="text-center mb-12 text-white">
+            <h2 class="text-4xl lg:text-5xl font-bold mb-3">Community Impact</h2>
+            <p class="text-lg opacity-90">Real numbers, real change</p>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <!-- Stat 1 -->
+            <div class="group">
+                <div class="relative glass-card rounded-2xl p-8 hover:bg-white/30 transition-all duration-500 transform hover:-translate-y-2 cursor-pointer border-none">
+                    <div class="flex items-start justify-between mb-4">
+                        <div>
+                            <p class="text-white/80 text-sm font-medium mb-2">Active Events</p>
+                            <h3 class="text-5xl lg:text-6xl font-bold text-white" id="statsEvents">-</h3>
+                        </div>
+                        <div class="w-16 h-16 rounded-2xl bg-white/20 flex items-center justify-center text-3xl text-white">
+                            <i class="bi bi-calendar-event"></i>
+                        </div>
+                    </div>
+                    <div class="h-1 w-12 bg-white/50 rounded-full group-hover:w-full transition-all duration-500"></div>
+                </div>
+            </div>
+
+            <!-- Stat 2 -->
+            <div class="group">
+                <div class="relative glass-card rounded-2xl p-8 hover:bg-white/30 transition-all duration-500 transform hover:-translate-y-2 cursor-pointer border-none">
+                    <div class="flex items-start justify-between mb-4">
+                        <div>
+                            <p class="text-white/80 text-sm font-medium mb-2">Registered Members</p>
+                            <h3 class="text-5xl lg:text-6xl font-bold text-white" id="statsCitizens">-</h3>
+                        </div>
+                        <div class="w-16 h-16 rounded-2xl bg-white/20 flex items-center justify-center text-3xl text-white">
+                            <i class="bi bi-people-fill"></i>
+                        </div>
+                    </div>
+                    <div class="h-1 w-12 bg-white/50 rounded-full group-hover:w-full transition-all duration-500"></div>
+                </div>
+            </div>
+
+            <!-- Stat 3 -->
+            <div class="group">
+                <div class="relative glass-card rounded-2xl p-8 hover:bg-white/30 transition-all duration-500 transform hover:-translate-y-2 cursor-pointer border-none">
+                    <div class="flex items-start justify-between mb-4">
+                        <div>
+                            <p class="text-white/80 text-sm font-medium mb-2">Points Distributed</p>
+                            <h3 class="text-5xl lg:text-6xl font-bold text-white" id="statsPoints">-</h3>
+                        </div>
+                        <div class="w-16 h-16 rounded-2xl bg-white/20 flex items-center justify-center text-3xl text-white">
+                            <i class="bi bi-star-fill"></i>
+                        </div>
+                    </div>
+                    <div class="h-1 w-12 bg-white/50 rounded-full group-hover:w-full transition-all duration-500"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- CTA SECTION - FINAL PUSH -->
+<div class="py-20 px-4 bg-gray-50">
+    <div class="max-w-3xl mx-auto text-center">
+        <h2 class="text-4xl lg:text-5xl font-bold mb-6 text-gray-900">Ready to Make a Difference?</h2>
+        <p class="text-xl text-gray-600 mb-10">Join thousands of community members already earning rewards and building a better tomorrow.</p>
+        
+        <div class="flex flex-col sm:flex-row gap-4 justify-center">
+            <button onclick="showRegisterModal()" class="px-10 py-4 gradient-stunning text-white font-bold rounded-xl hover:shadow-2xl hover:-translate-y-1 hover:scale-105 active:scale-95 cursor-pointer transition-all duration-300 text-lg flex items-center justify-center gap-2 group">
+                <i class="bi bi-rocket-takeoff text-xl group-hover:scale-110 transition-transform duration-300"></i> <span class="group-hover:scale-105 transition-transform inline-block">Join Now for Free</span>
+            </button>
+            <button onclick="showLoginModal()" class="px-10 py-4 border-2 border-gray-300 text-gray-900 font-bold rounded-xl hover:border-brand-blue hover:text-brand-blue hover:scale-105 active:scale-95 hover:shadow-lg cursor-pointer transition-all duration-300 text-lg flex items-center justify-center gap-2 group">
+                <i class="bi bi-box-arrow-in-right text-xl group-hover:scale-110 transition-transform duration-300"></i> <span class="group-hover:scale-105 transition-transform inline-block">Already a Member?</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ==================== LOGIN/REGISTER MODAL FUNCTIONS ====================
+    
+    function showLoginModal() {
+        const modalHTML = `
+            <div class="modal-overlay" onclick="if(event.target === this) this.remove()">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2>🔐 Welcome Back</h2>
+                    </div>
+                    <div class="modal-body">
+                        <form id="modalLoginForm" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">Email Address</label>
+                                <input type="email" id="modalLoginEmail" class="input-field" placeholder="your@email.com" required>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">Password</label>
+                                <input type="password" id="modalLoginPassword" class="input-field" placeholder="Enter your password" required>
+                            </div>
+                            <div class="flex items-center">
+                                <input type="checkbox" id="modalRememberMe" class="w-4 h-4 accent-blue-600 rounded">
+                                <label for="modalRememberMe" class="ml-2 text-sm text-gray-600">Remember me</label>
+                            </div>
+                            <div id="loginError" class="hidden px-4 py-3 bg-red-50 text-red-700 rounded-lg text-sm"></div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button onclick="this.closest('.modal-overlay').remove()" class="btn-secondary">Cancel</button>
+                        <button onclick="handleModalLogin()" class="btn-primary">Sign In</button>
+                        <button onclick="switchToRegisterModal()" class="btn-primary" style="background: linear-gradient(135deg, #667eea, #764ba2); border: 2px solid #667eea;">Create Account</button>
+                    </div>
+                </div>
+            </div>
+        `;
+        document.getElementById('modalContainer').innerHTML = modalHTML;
+    }
+    
+    function showRegisterModal() {
+        const modalHTML = `
+            <div class="modal-overlay" onclick="if(event.target === this) this.remove()">
+                <div class="modal-content" style="max-height: 90vh; overflow-y: auto;">
+                    <div class="modal-header">
+                        <h2>🚀 Join Our Community</h2>
+                    </div>
+                    <div class="modal-body">
+                        <form id="modalRegisterForm" class="space-y-3 text-sm">
+                            <!-- Profile Picture -->
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">Profile Picture</label>
+                                <input type="file" id="modalRegisterProfilePic" class="input-field" accept="image/*">
+                            </div>
+
+                            <!-- Personal Info -->
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block font-semibold text-gray-700 mb-1">First Name *</label>
+                                    <input type="text" id="modalRegisterFirstName" class="input-field" placeholder="John" required>
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-gray-700 mb-1">Last Name *</label>
+                                    <input type="text" id="modalRegisterLastName" class="input-field" placeholder="Doe" required>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">Middle Name</label>
+                                <input type="text" id="modalRegisterMiddleName" class="input-field" placeholder="Optional">
+                            </div>
+                            
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">Email Address *</label>
+                                <input type="email" id="modalRegisterEmail" class="input-field" placeholder="your@email.com" required>
+                            </div>
+                            
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block font-semibold text-gray-700 mb-1">Age</label>
+                                    <input type="number" id="modalRegisterAge" class="input-field" placeholder="25">
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-gray-700 mb-1">Birthdate</label>
+                                    <input type="date" id="modalRegisterBirthdate" class="input-field">
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">Phone Number</label>
+                                <input type="tel" id="modalRegisterPhone" class="input-field" placeholder="+639171234567">
+                            </div>
+                            
+                            <!-- Location Section -->
+                            <hr class="my-3">
+                            <h5 class="font-bold text-gray-800 mb-2">📍 Location Details</h5>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block font-semibold text-gray-700 mb-1">Barangay *</label>
+                                    <select id="modalRegisterBarangay" class="input-field" required>
+                                        <option value="">Loading barangays...</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-gray-700 mb-1">Purok/Subdivision *</label>
+                                    <input type="text" id="modalRegisterPurok" class="input-field" placeholder="e.g., Purok A" required>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">Specific Address</label>
+                                <textarea id="modalRegisterAddress" class="input-field" rows="2" placeholder="House number, street name, etc. (optional)"></textarea>
+                            </div>
+                            
+                            <!-- Identification Section -->
+                            <hr class="my-3">
+                            <h5 class="font-bold text-gray-800 mb-2">🆔 Identification</h5>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">ID Type</label>
+                                <select id="modalRegisterIdType" class="input-field">
+                                    <option value="">-- Select ID Type --</option>
+                                    <option value="VOTER_ID">Voter ID</option>
+                                    <option value="PHILID">PhilID</option>
+                                    <option value="SSS">SSS ID</option>
+                                    <option value="PASSPORT">Passport</option>
+                                    <option value="DRIVER_LICENSE">Driver's License</option>
+                                    <option value="OTHER">Other</option>
+                                </select>
+                            </div>
+                            
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block font-semibold text-gray-700 mb-1">Voter ID Number</label>
+                                    <input type="text" id="modalRegisterVoterId" class="input-field" placeholder="e.g., 1234567890">
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-gray-700 mb-1">National ID Number</label>
+                                    <input type="text" id="modalRegisterNationalId" class="input-field" placeholder="e.g., PhilID or SSS">
+                                </div>
+                            </div>
+                            
+                            <!-- Security Section -->
+                            <hr class="my-3">
+                            <h5 class="font-bold text-gray-800 mb-2">🔒 Security</h5>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">Password *</label>
+                                <input type="password" id="modalRegisterPassword" class="input-field" placeholder="At least 8 characters" required>
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">Confirm Password *</label>
+                                <input type="password" id="modalRegisterPassword2" class="input-field" placeholder="Confirm password" required>
+                            </div>
+                            
+                            <div class="flex items-start">
+                                <input type="checkbox" id="modalRegisterTerms" class="w-4 h-4 accent-blue-600 rounded mt-1" required>
+                                <label for="modalRegisterTerms" class="ml-2 text-gray-600">I agree to the <span class="text-blue-600 font-semibold cursor-pointer">terms and conditions</span></label>
+                            </div>
+                            <div id="registerError" class="hidden px-4 py-3 bg-red-50 text-red-700 rounded-lg text-sm"></div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button onclick="this.closest('.modal-overlay').remove()" class="btn-secondary">Cancel</button>
+                        <button onclick="handleModalRegister()" class="btn-primary">Create Account</button>
+                        <button onclick="switchToLoginModal()" class="btn-primary" style="background: linear-gradient(135deg, #667eea, #764ba2); border: 2px solid #667eea;">Have an account?</button>
+                    </div>
+                </div>
+            </div>
+        `;
+        document.getElementById('modalContainer').innerHTML = modalHTML;
+        
+        // Load barangays from API
+        loadBarangaysForModal();
+    }
+    
+    async function loadBarangaysForModal() {
+        try {
+            const response = await fetch('/api/barangays/');
+            if (response.ok) {
+                const data = await response.json();
+                // Handle paginated response
+                const barangays = data.results || data;
+                const select = document.getElementById('modalRegisterBarangay');
+                
+                if (select) {
+                    // Clear loading text
+                    select.innerHTML = '<option value="">-- Select Barangay --</option>';
+                    
+                    // Add barangays from database
+                    barangays.forEach(barangay => {
+                        const option = document.createElement('option');
+                        option.value = barangay.name;
+                        option.textContent = barangay.name;
+                        select.appendChild(option);
+                    });
+                }
+            } else {
+                console.error('Failed to load barangays', response.status);
+            }
+        } catch (error) {
+            console.error('Error loading barangays:', error);
+        }
+    }
+    
+    function switchToLoginModal() {
+        showLoginModal();
+    }
+    
+    function switchToRegisterModal() {
+        showRegisterModal();
+    }
+    
+    async function handleModalLogin() {
+        const email = document.getElementById('modalLoginEmail').value;
+        const password = document.getElementById('modalLoginPassword').value;
+        const errorDiv = document.getElementById('loginError');
+        
+        errorDiv.classList.add('hidden');
+        
+        if (!email || !password) {
+            errorDiv.textContent = 'Please fill in all fields';
+            errorDiv.classList.remove('hidden');
+            return;
+        }
+        
+        try {
+            const response = await fetch('/api/auth/login/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ email, password })
+            });
+            
+            const data = await response.json();
+            
+            if (response.ok) {
+                // Save tokens
+                localStorage.setItem('access_token', data.tokens.access);
+                localStorage.setItem('refresh_token', data.tokens.refresh);
+                localStorage.setItem('user', JSON.stringify(data.user));
+                
+                // Update navigation to reflect logged-in state
+                updateNavigation();
+                
+                // Close modal
+                const modal = document.querySelector('.modal-overlay');
+                if (modal) modal.remove();
+                
+                showToast('✓ Login successful! Redirecting...', 'success');
+                
+                // Redirect based on role
+                setTimeout(() => {
+                    if (data.user.role === 'ADMIN') {
+                        window.location.href = '/admin-dashboard/';
+                    } else if (data.user.role === 'STAFF') {
+                        window.location.href = '/staff-dashboard/';
+                    } else if (data.user.role === 'MAYOR') {
+                        window.location.href = '/mayor-dashboard/';
+                    } else {
+                        window.location.href = '/citizen-dashboard/';
+                    }
+                }, 1500);
+            } else {
+                errorDiv.textContent = data.error || 'Login failed. Please check your credentials.';
+                errorDiv.classList.remove('hidden');
+            }
+        } catch (error) {
+            errorDiv.textContent = 'Network error. Please try again.';
+            errorDiv.classList.remove('hidden');
+        }
+    }
+    
+    function showRegistrationSuccessModal() {
+        const successHTML = `
+            <div class="modal-overlay" style="backdrop-filter: blur(5px);">
+                <div class="modal-content" style="max-width: 450px; text-align: center;">
+                    <div class="modal-header" style="background: linear-gradient(135deg, #10B981, #059669); color: white; border-radius: 12px 12px 0 0;">
+                        <h2 style="margin: 0; color: white;">✓ Registration Successful!</h2>
+                    </div>
+                    <div class="modal-body" style="padding: 30px;">
+                        <div style="font-size: 48px; margin-bottom: 20px;">🎉</div>
+                        <h3 style="color: #1F2937; margin-bottom: 10px;">Welcome to Our Community!</h3>
+                        <p style="color: #6B7280; font-size: 14px; line-height: 1.6; margin-bottom: 20px;">
+                            Your account has been created successfully. Your registration information has been sent to our admin team for verification.
+                        </p>
+                        <div style="background: #F0FDF4; border-left: 4px solid #10B981; padding: 15px; border-radius: 6px; margin-bottom: 25px; text-align: left;">
+                            <p style="color: #065F46; font-weight: 600; margin: 0 0 8px 0;">⏳ What's Next?</p>
+                            <ul style="color: #047857; font-size: 13px; margin: 0; padding-left: 20px; line-height: 1.8;">
+                                <li>Our admin/staff will review your account within 24-48 hours</li>
+                                <li>You'll receive a notification once your account is verified</li>
+                                <li>After verification, you can log in and start earning rewards!</li>
+                            </ul>
+                        </div>
+                        <div style="background: #FEF3C7; border-left: 4px solid #F59E0B; padding: 12px; border-radius: 6px; margin-bottom: 25px; text-align: left;">
+                            <p style="color: #92400E; font-size: 13px; margin: 0;">
+                                <strong>💡 Tip:</strong> Keep an eye on your email for verification updates!
+                            </p>
+                        </div>
+                    </div>
+                    <div class="modal-footer" style="display: flex; gap: 10px; justify-content: center; padding: 20px;">
+                        <button onclick="document.querySelector('.modal-overlay').remove(); window.location.href = '/';" class="btn-primary" style="flex: 1;">Return to Home</button>
+                    </div>
+                </div>
+            </div>
+        `;
+        document.getElementById('modalContainer').innerHTML = successHTML;
+    }
+    
+    async function handleModalRegister() {
+        const firstName = document.getElementById('modalRegisterFirstName').value;
+        const lastName = document.getElementById('modalRegisterLastName').value;
+        const middleName = document.getElementById('modalRegisterMiddleName').value;
+        const email = document.getElementById('modalRegisterEmail').value;
+        const age = document.getElementById('modalRegisterAge').value;
+        const birthdate = document.getElementById('modalRegisterBirthdate').value;
+        const phone = document.getElementById('modalRegisterPhone').value;
+        const address = document.getElementById('modalRegisterAddress').value;
+        const barangay = document.getElementById('modalRegisterBarangay').value;
+        const purok = document.getElementById('modalRegisterPurok').value;
+        const idType = document.getElementById('modalRegisterIdType').value;
+        const voterId = document.getElementById('modalRegisterVoterId').value;
+        const nationalId = document.getElementById('modalRegisterNationalId').value;
+        const password = document.getElementById('modalRegisterPassword').value;
+        const password2 = document.getElementById('modalRegisterPassword2').value;
+        const profilePic = document.getElementById('modalRegisterProfilePic').files[0];
+        
+        const errorDiv = document.getElementById('registerError');
+        errorDiv.classList.add('hidden');
+        
+        // Validation - age and birthdate are optional, address is optional
+        if (!firstName || !lastName || !email || !barangay || !purok) {
+            errorDiv.textContent = 'Please fill in all required fields (Name, Email, Barangay, Purok)';
+            errorDiv.classList.remove('hidden');
+            return;
+        }
+        
+        // Age must be a valid number if provided
+        if (age && (isNaN(age) || age < 1 || age > 150)) {
+            errorDiv.textContent = 'Please enter a valid age (1-150)';
+            errorDiv.classList.remove('hidden');
+            return;
+        }
+        
+        if (!document.getElementById('modalRegisterTerms').checked) {
+            errorDiv.textContent = 'Please agree to the terms and conditions';
+            errorDiv.classList.remove('hidden');
+            return;
+        }
+        
+        if (password !== password2) {
+            errorDiv.textContent = 'Passwords do not match';
+            errorDiv.classList.remove('hidden');
+            return;
+        }
+        
+        if (password.length < 8) {
+            errorDiv.textContent = 'Password must be at least 8 characters';
+            errorDiv.classList.remove('hidden');
+            return;
+        }
+        
+        const formData = new FormData();
+        formData.append('first_name', firstName);
+        formData.append('last_name', lastName);
+        if (middleName) formData.append('middle_name', middleName);
+        formData.append('email', email);
+        if (age) formData.append('age', age);
+        if (birthdate) formData.append('birthdate', birthdate);
+        if (phone) formData.append('phone_number', phone);
+        if (address) formData.append('address', address);
+        formData.append('barangay', barangay);
+        formData.append('purok', purok);
+        if (idType) formData.append('id_type', idType);
+        if (voterId) formData.append('voter_id', voterId);
+        if (nationalId) formData.append('national_id', nationalId);
+        formData.append('password', password);
+        formData.append('password2', password2);
+        if (profilePic) formData.append('profile_picture', profilePic);
+
+        try {
+            const response = await fetch('/api/auth/register/', {
+                method: 'POST',
+                body: formData
+            });
+            
+            const data = await response.json();
+            
+            if (response.ok) {
+                // Close registration modal
+                const modal = document.querySelector('.modal-overlay');
+                if (modal) modal.remove();
+                
+                // Show success confirmation modal
+                showRegistrationSuccessModal();
+            } else {
+                const errorMessage = data.error || Object.values(data)[0] || 'Registration failed';
+                errorDiv.textContent = Array.isArray(errorMessage) ? errorMessage[0] : errorMessage;
+                errorDiv.classList.remove('hidden');
+            }
+        } catch (error) {
+            errorDiv.textContent = 'Network error. Please try again.';
+            errorDiv.classList.remove('hidden');
+        }
+    }
+    
+    // ==================== LOAD PUBLIC STATISTICS ====================
+    
+    document.addEventListener('DOMContentLoaded', async function() {
+        // Load stats from public API endpoint
+        try {
+            const response = await fetch('/api/public/statistics/', {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            });
+            
+            if (response.ok) {
+                const data = await response.json();
+                // Format numbers with thousand separators
+                const eventsFormatted = data.active_events.toLocaleString();
+                const citizensFormatted = data.registered_citizens.toLocaleString();
+                const pointsFormatted = data.total_points_distributed.toLocaleString();
+                
+                // Update both hero section stats and main section stats
+                document.getElementById('statsEventsPreview').textContent = eventsFormatted;
+                document.getElementById('statsCitizensPreview').textContent = citizensFormatted;
+                document.getElementById('statsPointsPreview').textContent = pointsFormatted;
+                
+                document.getElementById('statsEvents').textContent = eventsFormatted;
+                document.getElementById('statsCitizens').textContent = citizensFormatted;
+                document.getElementById('statsPoints').textContent = pointsFormatted;
+            } else {
+                // Fallback if API fails
+                document.getElementById('statsEventsPreview').textContent = '0';
+                document.getElementById('statsCitizensPreview').textContent = '0';
+                document.getElementById('statsPointsPreview').textContent = '0';
+                document.getElementById('statsEvents').textContent = '0';
+                document.getElementById('statsCitizens').textContent = '0';
+                document.getElementById('statsPoints').textContent = '0';
+            }
+        } catch (error) {
+            console.error('Error loading statistics:', error);
+            // Fallback if request fails
+            document.getElementById('statsEventsPreview').textContent = '0';
+            document.getElementById('statsCitizensPreview').textContent = '0';
+            document.getElementById('statsPointsPreview').textContent = '0';
+            document.getElementById('statsEvents').textContent = '0';
+            document.getElementById('statsCitizens').textContent = '0';
+            document.getElementById('statsPoints').textContent = '0';
+        }
+    });
+</script>
+
+    <!-- Footer -->
+    <footer style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 3rem 2rem; text-align: center;">
+        <div style="max-width: 1200px; margin: 0 auto;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 2rem; margin-bottom: 2rem; text-align: left;">
+                <div>
+                    <h4 style="margin-bottom: 1rem;">About Us</h4>
+                    <p style="opacity: 0.9; font-size: 0.9rem;">Building a community where every action counts and every person matters.</p>
+                </div>
+                <div>
+                    <h4 style="margin-bottom: 1rem;">Quick Links</h4>
+                    <ul style="list-style: none; padding: 0; margin: 0;">
+                        <li><a href="#features" style="color: white; text-decoration: none; opacity: 0.9; transition: opacity 0.3s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.9'">Features</a></li>
+                        <li><a href="#how-it-works" style="color: white; text-decoration: none; opacity: 0.9; transition: opacity 0.3s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.9'">How It Works</a></li>
+                        <li><a href="#stats" style="color: white; text-decoration: none; opacity: 0.9; transition: opacity 0.3s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.9'">Impact</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 style="margin-bottom: 1rem;">Contact</h4>
+                    <p style="opacity: 0.9; font-size: 0.9rem;">
+                        <i class="bi bi-envelope"></i> support@communityrewards.com<br>
+                        <i class="bi bi-telephone"></i> +1 (555) 123-4567
+                    </p>
+                </div>
+            </div>
+            <div style="border-top: 1px solid rgba(255,255,255,0.2); padding-top: 2rem; text-align: center; opacity: 0.8;">
+                <p style="margin: 0;">&copy; 2025 Community Reward System. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

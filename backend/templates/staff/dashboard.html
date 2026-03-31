@@ -1,0 +1,388 @@
+{% extends 'staff/base.html' %}
+{% load static %}
+{% block title %}Staff Dashboard - Community Reward System{% endblock %}
+
+{% block content %}
+<div class="bg-gradient-to-br from-slate-50 via-blue-50 to-purple-50 rounded-lg">
+    <!-- Main Container -->
+    <div class="px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Header Section -->
+        <div class="mb-8 animate-slide-down">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <h1 class="text-4xl font-bold gradient-text mb-2">Dashboard</h1>
+                    <p class="text-gray-600 text-lg">Welcome back, <span id="staffName" class="font-semibold text-gray-900">Staff</span>! Here's your overview.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <!-- Total Verifications Card -->
+            <div class="card-modern card-hover group p-6 relative overflow-hidden">
+                <div class="absolute top-4 right-4 w-24 h-24 opacity-10 text-blue-500 text-6xl group-hover:opacity-20 transition-opacity flex items-center justify-center">
+                    <i class="bi bi-person-check"></i>
+                </div>
+                <div class="relative z-10">
+                    <div class="mb-4">
+                        <span class="text-gray-600 text-sm font-medium">Pending Verifications</span>
+                    </div>
+                    <h2 id="pendingVerifications" class="text-3xl font-bold text-gray-900 mb-2">0</h2>
+                    <p class="text-sm text-gray-500">Awaiting review</p>
+                </div>
+            </div>
+
+            <!-- Total Redemptions Card -->
+            <div class="card-modern card-hover group p-6 relative overflow-hidden">
+                <div class="absolute top-4 right-4 w-24 h-24 opacity-10 text-purple-500 text-6xl group-hover:opacity-20 transition-opacity flex items-center justify-center">
+                    <i class="bi bi-gift"></i>
+                </div>
+                <div class="relative z-10">
+                    <div class="mb-4">
+                        <span class="text-gray-600 text-sm font-medium">Pending Redemptions</span>
+                    </div>
+                    <h2 id="pendingRedemptions" class="text-3xl font-bold text-gray-900 mb-2">0</h2>
+                    <p class="text-sm text-gray-500">Awaiting processing</p>
+                </div>
+            </div>
+
+            <!-- Active Citizens Card -->
+            <div class="card-modern card-hover group p-6 relative overflow-hidden">
+                <div class="absolute top-4 right-4 w-24 h-24 opacity-10 text-yellow-500 text-6xl group-hover:opacity-20 transition-opacity flex items-center justify-center">
+                    <i class="bi bi-people"></i>
+                </div>
+                <div class="relative z-10">
+                    <div class="mb-4">
+                        <span class="text-gray-600 text-sm font-medium">Active Citizens</span>
+                    </div>
+                    <h2 id="activeCitizens" class="text-3xl font-bold text-gray-900 mb-2">0</h2>
+                    <p class="text-sm text-gray-500">Total active members</p>
+                </div>
+            </div>
+
+            <!-- Verified Users Card -->
+            <div class="card-modern card-hover group p-6 relative overflow-hidden">
+                <div class="absolute top-4 right-4 w-24 h-24 opacity-10 text-pink-500 text-6xl group-hover:opacity-20 transition-opacity flex items-center justify-center">
+                    <i class="bi bi-check-circle"></i>
+                </div>
+                <div class="relative z-10">
+                    <div class="mb-4">
+                        <span class="text-gray-600 text-sm font-medium">Verified Users</span>
+                    </div>
+                    <h2 id="verifiedUsers" class="text-3xl font-bold text-gray-900 mb-2">0</h2>
+                    <p class="text-sm text-gray-500">Total verified</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions Grid -->
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
+            <a href="/staff-citizens/" class="card-modern card-hover p-4 flex flex-col items-center justify-center min-h-[140px] text-center group">
+                <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-blue-100 to-blue-200 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                    <i class="bi bi-people text-blue-600 text-2xl"></i>
+                </div>
+                <h3 class="font-semibold text-gray-900 text-sm mb-1">Manage Citizens</h3>
+                <p class="text-xs text-gray-500">Verify & manage all</p>
+            </a>
+
+            <a href="/staff-manage-redemptions/" class="card-modern card-hover p-4 flex flex-col items-center justify-center min-h-[140px] text-center group">
+                <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-purple-100 to-purple-200 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                    <i class="bi bi-gift text-purple-600 text-2xl"></i>
+                </div>
+                <h3 class="font-semibold text-gray-900 text-sm mb-1">Process Redemptions</h3>
+                <p class="text-xs text-gray-500">Manage rewards</p>
+            </a>
+
+            <a href="#" class="card-modern card-hover p-4 flex flex-col items-center justify-center min-h-[140px] text-center group opacity-60 cursor-not-allowed">
+                <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-yellow-100 to-yellow-200 flex items-center justify-center mb-3">
+                    <i class="bi bi-book text-yellow-600 text-2xl"></i>
+                </div>
+                <h3 class="font-semibold text-gray-900 text-sm mb-1">Documentation</h3>
+                <p class="text-xs text-gray-500">Coming soon</p>
+            </a>
+        </div>
+
+        <!-- Content Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Recent Activities -->
+            <div class="lg:col-span-2 card-modern p-6">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-xl font-bold text-gray-900">Recent Activities</h2>
+                    <a href="/staff-analytics/" class="text-brand-blue hover:text-brand-purple text-sm font-semibold transition-colors">View All →</a>
+                </div>
+                <div id="recentActivityList" class="space-y-3">
+                    <div class="flex justify-center py-8">
+                        <div class="w-8 h-8 rounded-full border-4 border-blue-200 border-t-brand-blue animate-spin"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Staff Status -->
+            <div class="card-modern p-6">
+                <h2 class="text-xl font-bold text-gray-900 mb-6">Staff Status</h2>
+                <div class="space-y-4">
+                    <!-- Status Item 1 -->
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm font-medium text-gray-700">Pending Verifications</span>
+                            <span class="px-2 py-1 rounded-lg text-xs font-bold bg-blue-100 text-blue-700" id="statusPendingVerifications">0</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2">
+                            <div id="statusPendingVerificationsBar" class="h-2 rounded-full bg-gradient-to-r from-blue-400 to-blue-600 transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Status Item 2 -->
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm font-medium text-gray-700">Pending Redemptions</span>
+                            <span class="px-2 py-1 rounded-lg text-xs font-bold bg-yellow-100 text-yellow-700" id="statusPendingRedemptions">0</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2">
+                            <div id="statusPendingRedemptionsBar" class="h-2 rounded-full bg-gradient-to-r from-yellow-400 to-yellow-600 transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Status Item 3 -->
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm font-medium text-gray-700">Active Citizens</span>
+                            <span class="px-2 py-1 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-700" id="statusActiveCitizens">0</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2">
+                            <div id="statusActiveCitizensBar" class="h-2 rounded-full bg-gradient-to-r from-emerald-400 to-emerald-600 transition-all duration-500" style="width: 100%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Staff Status -->
+                    <div class="pt-4 border-t border-gray-200">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-medium text-gray-700">Status</span>
+                            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">
+                                <i class="bi bi-check-circle"></i> Active
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<script>
+// Load dashboard data
+async function loadDashboard() {
+    const user = getCurrentUser();
+    
+    if (!user) {
+        window.location.href = '/';
+        return;
+    }
+
+    document.getElementById('staffName').textContent = user.first_name || 'Staff';
+
+    await Promise.all([
+        loadStats(),
+        loadStatusHealth(),
+        loadRecentActivity()
+    ]);
+}
+
+async function loadStats() {
+    try {
+        const accessToken = localStorage.getItem('access_token');
+        
+        // Load user stats
+        const statsResponse = await fetch('/api/users/stats/', {
+            headers: { 'Authorization': `Bearer ${accessToken}` }
+        });
+
+        if (statsResponse.ok) {
+            const data = await statsResponse.json();
+            document.getElementById('pendingVerifications').textContent = data.pending_users || 0;
+            document.getElementById('activeCitizens').textContent = data.total_users || 0;
+            document.getElementById('verifiedUsers').textContent = data.verified_users || 0;
+        }
+        
+        // Load redemption stats
+        const redemptionsResponse = await fetch('/api/redemptions/pending/', {
+             headers: { 'Authorization': `Bearer ${accessToken}` }
+        });
+        
+        if (redemptionsResponse.ok) {
+             const data = await redemptionsResponse.json();
+             // data is an array from the pending endpoint
+             document.getElementById('pendingRedemptions').textContent = Array.isArray(data) ? data.length : 0;
+        }
+
+    } catch (error) {
+        console.error('Error loading stats:', error);
+        showToast('Error loading statistics', 'error');
+    }
+}
+
+async function loadStatusHealth() {
+    try {
+        const accessToken = localStorage.getItem('access_token');
+
+        const statsResponse = await fetch('/api/users/stats/', {
+            headers: { 'Authorization': `Bearer ${accessToken}` }
+        });
+        if (statsResponse.ok) {
+            const statsData = await statsResponse.json();
+            const pendingCount = statsData.pending_users || 0;
+            document.getElementById('statusPendingVerifications').textContent = pendingCount;
+            const pendingPercent = Math.min(100, pendingCount * 10);
+            document.getElementById('statusPendingVerificationsBar').style.width = `${pendingPercent}%`;
+        }
+
+        const redemptionsResponse = await fetch('/api/redemptions/pending/', {
+            headers: { 'Authorization': `Bearer ${accessToken}` }
+        });
+        if (redemptionsResponse.ok) {
+            const redemptionsData = await redemptionsResponse.json();
+            // data is an array from the pending endpoint
+            const redemptionCount = Array.isArray(redemptionsData) ? redemptionsData.length : 0;
+            document.getElementById('statusPendingRedemptions').textContent = redemptionCount;
+            const redemptionPercent = Math.min(100, redemptionCount * 15);
+            document.getElementById('statusPendingRedemptionsBar').style.width = `${redemptionPercent}%`;
+        }
+
+        const usersResponse = await fetch('/api/users/?page_size=1', {
+            headers: { 'Authorization': `Bearer ${accessToken}` }
+        });
+        if (usersResponse.ok) {
+            const usersData = await usersResponse.json();
+            const totalCount = usersData.count || 0;
+            document.getElementById('statusActiveCitizens').textContent = totalCount;
+        }
+    } catch (error) {
+        console.error('Error loading status health:', error);
+    }
+}
+
+async function loadRecentActivity() {
+    const container = document.getElementById('recentActivityList');
+
+    try {
+        const accessToken = localStorage.getItem('access_token');
+        const activities = [];
+
+        const usersResponse = await fetch('/api/users/?page_size=3', {
+            headers: { 'Authorization': `Bearer ${accessToken}` }
+        });
+        if (usersResponse.ok) {
+            const usersData = await usersResponse.json();
+            if (usersData.results) {
+                usersData.results.forEach(user => {
+                    if (user.verification_status === 'VERIFIED') {
+                        activities.push({
+                            type: 'verification',
+                            icon: 'person-check',
+                            color: 'bg-blue-100 text-blue-600',
+                            text: `${user.full_name || user.email} was verified`,
+                            time: user.verified_at || user.date_joined
+                        });
+                    }
+                });
+            }
+        }
+
+        const redemptionsResponse = await fetch('/api/redemptions/?page_size=5', {
+            headers: { 'Authorization': `Bearer ${accessToken}` }
+        });
+        if (redemptionsResponse.ok) {
+            const redemptionsData = await redemptionsResponse.json();
+            if (redemptionsData.results) {
+                redemptionsData.results.slice(0, 3).forEach(redemption => {
+                    activities.push({
+                        type: 'redemption',
+                        icon: 'gift',
+                        color: 'bg-pink-100 text-pink-600',
+                        text: `New redemption request`,
+                        time: redemption.requested_at
+                    });
+                });
+            }
+        }
+
+        activities.sort((a, b) => new Date(b.time) - new Date(a.time));
+
+        if (activities.length > 0) {
+            container.innerHTML = `
+                <div class="space-y-4">
+                    ${activities.slice(0, 10).map(activity => `
+                        <div class="flex items-start gap-4 p-4 rounded-lg hover:bg-gray-50 transition-colors">
+                            <div class="w-10 h-10 rounded-lg ${activity.color} flex items-center justify-center flex-shrink-0 mt-0.5">
+                                <i class="bi bi-${activity.icon}"></i>
+                            </div>
+                            <div class="flex-1">
+                                <p class="text-gray-900 font-medium">${activity.text}</p>
+                                <p class="text-sm text-gray-500 mt-1">${formatTimeAgo(activity.time)}</p>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        } else {
+            container.innerHTML = '<p class="text-center py-8 text-gray-500">No recent activity</p>';
+        }
+    } catch (error) {
+        console.error('Error loading recent activity:', error);
+        container.innerHTML = '<p class="text-center py-8 text-red-500">Error loading activity</p>';
+    }
+}
+
+function formatTimeAgo(dateString) {
+    const date = new Date(dateString);
+    const now = new Date();
+    const seconds = Math.floor((now - date) / 1000);
+
+    if (seconds < 60) return 'Just now';
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) return `${minutes}m ago`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours}h ago`;
+    const days = Math.floor(hours / 24);
+    if (days < 7) return `${days}d ago`;
+    return date.toLocaleDateString();
+}
+
+// Load on page load
+document.addEventListener('DOMContentLoaded', loadDashboard);
+</script>
+
+<style>
+/* Animations */
+@keyframes slide-in-down {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-slide-down {
+    animation: slide-in-down 0.5s ease-out;
+}
+
+@keyframes slide-in-up {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-slide-up {
+    animation: slide-in-up 0.5s ease-out;
+}
+</style>
+{% endblock %}

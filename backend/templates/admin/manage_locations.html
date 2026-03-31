@@ -1,0 +1,789 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Manage Barangays & Addresses - Admin{% endblock %}
+
+{% block content %}
+<div class="p-6">
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-slate-900 mb-2">Location Management</h1>
+        <p class="text-slate-500">Manage barangays and addresses/puroks for Naval, Biliran</p>
+    </div>
+
+    <!-- Barangays Section -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- Barangays -->
+        <div class="bg-white rounded-xl shadow-md p-6">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold text-slate-900">Barangays</h2>
+                <button onclick="openCreateBarangayModal()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium">
+                    <i class="bi bi-plus-lg mr-1"></i> New Barangay
+                </button>
+            </div>
+
+            <div class="mb-4 flex gap-2">
+                <input type="text" id="barangaySearchInput" placeholder="Search barangays..." class="flex-1 px-3 py-2 border border-slate-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none" onkeyup="filterAndDisplayBarangays()">
+                <button onclick="resetBarangaySearch()" class="px-3 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg transition-colors text-sm font-medium">
+                    <i class="bi bi-arrow-clockwise"></i> Reset
+                </button>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-slate-200">
+                    <thead class="bg-slate-50">
+                        <tr>
+                            <th class="px-4 py-3 text-left text-xs font-bold text-slate-700">Name</th>
+                            <th class="px-4 py-3 text-left text-xs font-bold text-slate-700">Code</th>
+                            <th class="px-4 py-3 text-left text-xs font-bold text-slate-700">Status</th>
+                            <th class="px-4 py-3 text-center text-xs font-bold text-slate-700">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200" id="barangayTableBody">
+                        <tr>
+                            <td colspan="4" class="px-4 py-8 text-center text-slate-500">Loading...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination for Barangays -->
+            <div class="mt-4 flex items-center justify-between">
+                <div class="text-sm text-slate-600">
+                    Showing <span id="barangayStart">0</span>-<span id="barangayEnd">0</span> of <span id="barangayTotal">0</span>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="previousBarangayPage()" class="px-3 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg transition-colors text-sm font-medium" id="barangayPrevBtn">
+                        <i class="bi bi-chevron-left"></i> Previous
+                    </button>
+                    <span id="barangayPageInfo" class="px-3 py-2 text-sm text-slate-700">Page 1</span>
+                    <button onclick="nextBarangayPage()" class="px-3 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg transition-colors text-sm font-medium" id="barangayNextBtn">
+                        Next <i class="bi bi-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Addresses/Puroks -->
+        <div class="bg-white rounded-xl shadow-md p-6">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold text-slate-900">Puroks/Addresses</h2>
+                <button onclick="openCreateAddressModal()" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm font-medium">
+                    <i class="bi bi-plus-lg mr-1"></i> New Purok
+                </button>
+            </div>
+
+            <div class="mb-4">
+                <label class="text-sm font-medium text-slate-700 mb-2 block">Filter by Barangay</label>
+                <select id="filterBarangay" class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none" onchange="filterAndDisplayAddresses()">
+                    <option value="">-- All Barangays --</option>
+                </select>
+            </div>
+
+            <div class="mb-4 flex gap-2">
+                <input type="text" id="addressSearchInput" placeholder="Search puroks or streets..." class="flex-1 px-3 py-2 border border-slate-200 rounded-lg focus:border-green-500 focus:ring-2 focus:ring-green-200 outline-none" onkeyup="filterAndDisplayAddresses()">
+                <button onclick="resetAddressSearch()" class="px-3 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg transition-colors text-sm font-medium">
+                    <i class="bi bi-arrow-clockwise"></i> Reset
+                </button>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-slate-200">
+                    <thead class="bg-slate-50">
+                        <tr>
+                            <th class="px-4 py-3 text-left text-xs font-bold text-slate-700">Barangay</th>
+                            <th class="px-4 py-3 text-left text-xs font-bold text-slate-700">Purok</th>
+                            <th class="px-4 py-3 text-left text-xs font-bold text-slate-700">Status</th>
+                            <th class="px-4 py-3 text-center text-xs font-bold text-slate-700">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200" id="addressTableBody">
+                        <tr>
+                            <td colspan="4" class="px-4 py-8 text-center text-slate-500">Loading...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination for Addresses -->
+            <div class="mt-4 flex items-center justify-between">
+                <div class="text-sm text-slate-600">
+                    Showing <span id="addressStart">0</span>-<span id="addressEnd">0</span> of <span id="addressTotal">0</span>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="previousAddressPage()" class="px-3 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg transition-colors text-sm font-medium" id="addressPrevBtn">
+                        <i class="bi bi-chevron-left"></i> Previous
+                    </button>
+                    <span id="addressPageInfo" class="px-3 py-2 text-sm text-slate-700">Page 1</span>
+                    <button onclick="nextAddressPage()" class="px-3 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg transition-colors text-sm font-medium" id="addressNextBtn">
+                        Next <i class="bi bi-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Create Barangay Modal -->
+<div id="createBarangayModal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true">
+    <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeModal('createBarangayModal')"></div>
+    <div class="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-md">
+        <div class="bg-white rounded-xl shadow-2xl overflow-hidden">
+            <div class="bg-gradient-to-r from-blue-600 to-blue-700 px-6 py-4 flex justify-between items-center">
+                <h3 class="text-lg font-bold text-white">Create Barangay</h3>
+                <button onclick="closeModal('createBarangayModal')" class="text-white hover:text-blue-100">
+                    <i class="bi bi-x-lg text-xl"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Barangay Name *</label>
+                    <input type="text" id="barangayName" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none" placeholder="e.g., Poblacion">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Barangay Code *</label>
+                    <input type="text" id="barangayCode" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none" placeholder="e.g., POB" maxlength="10">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Population</label>
+                    <input type="number" id="barangayPopulation" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none" placeholder="0" value="0">
+                </div>
+            </div>
+
+            <div class="bg-slate-50 px-6 py-4 flex gap-3">
+                <button type="button" onclick="submitCreateBarangay()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 rounded-lg transition-colors">
+                    <i class="bi bi-plus-lg mr-1"></i> Create
+                </button>
+                <button type="button" onclick="closeModal('createBarangayModal')" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-900 font-medium py-2 rounded-lg transition-colors">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Create Address Modal -->
+<div id="createAddressModal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true">
+    <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeModal('createAddressModal')"></div>
+    <div class="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-md">
+        <div class="bg-white rounded-xl shadow-2xl overflow-hidden">
+            <div class="bg-gradient-to-r from-green-600 to-green-700 px-6 py-4 flex justify-between items-center">
+                <h3 class="text-lg font-bold text-white">Create Purok/Address</h3>
+                <button onclick="closeModal('createAddressModal')" class="text-white hover:text-green-100">
+                    <i class="bi bi-x-lg text-xl"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Barangay *</label>
+                    <select id="addressBarangay" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-green-500 focus:ring-2 focus:ring-green-200 outline-none">
+                        <option value="">-- Select Barangay --</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Purok/Subdivision Name *</label>
+                    <input type="text" id="addressPurok" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-green-500 focus:ring-2 focus:ring-green-200 outline-none" placeholder="e.g., Purok A">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Street Name</label>
+                    <input type="text" id="addressStreet" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-green-500 focus:ring-2 focus:ring-green-200 outline-none" placeholder="Optional">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Description</label>
+                    <textarea id="addressDescription" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-green-500 focus:ring-2 focus:ring-green-200 outline-none" rows="2" placeholder="Additional notes..."></textarea>
+                </div>
+            </div>
+
+            <div class="bg-slate-50 px-6 py-4 flex gap-3">
+                <button type="button" onclick="submitCreateAddress()" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-medium py-2 rounded-lg transition-colors">
+                    <i class="bi bi-plus-lg mr-1"></i> Create
+                </button>
+                <button type="button" onclick="closeModal('createAddressModal')" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-900 font-medium py-2 rounded-lg transition-colors">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Barangay Modal -->
+<div id="editBarangayModal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true">
+    <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeModal('editBarangayModal')"></div>
+    <div class="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-md">
+        <div class="bg-white rounded-xl shadow-2xl overflow-hidden">
+            <div class="bg-gradient-to-r from-blue-600 to-blue-700 px-6 py-4 flex justify-between items-center">
+                <h3 class="text-lg font-bold text-white">Edit Barangay</h3>
+                <button onclick="closeModal('editBarangayModal')" class="text-white hover:text-blue-100">
+                    <i class="bi bi-x-lg text-xl"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <input type="hidden" id="editBarangayId">
+                
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Barangay Name *</label>
+                    <input type="text" id="editBarangayName" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none" placeholder="e.g., Poblacion">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Barangay Code *</label>
+                    <input type="text" id="editBarangayCode" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none" placeholder="e.g., POB" maxlength="10">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Population</label>
+                    <input type="number" id="editBarangayPopulation" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none" placeholder="0" value="0">
+                </div>
+            </div>
+
+            <div class="bg-slate-50 px-6 py-4 flex gap-3">
+                <button type="button" onclick="submitEditBarangay()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 rounded-lg transition-colors">
+                    <i class="bi bi-check-lg mr-1"></i> Update
+                </button>
+                <button type="button" onclick="closeModal('editBarangayModal')" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-900 font-medium py-2 rounded-lg transition-colors">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Address Modal -->
+<div id="editAddressModal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true">
+    <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeModal('editAddressModal')"></div>
+    <div class="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-md">
+        <div class="bg-white rounded-xl shadow-2xl overflow-hidden">
+            <div class="bg-gradient-to-r from-green-600 to-green-700 px-6 py-4 flex justify-between items-center">
+                <h3 class="text-lg font-bold text-white">Edit Purok/Address</h3>
+                <button onclick="closeModal('editAddressModal')" class="text-white hover:text-green-100">
+                    <i class="bi bi-x-lg text-xl"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <input type="hidden" id="editAddressId">
+                
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Barangay *</label>
+                    <select id="editAddressBarangay" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-green-500 focus:ring-2 focus:ring-green-200 outline-none">
+                        <option value="">-- Select Barangay --</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Purok/Subdivision Name *</label>
+                    <input type="text" id="editAddressPurok" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-green-500 focus:ring-2 focus:ring-green-200 outline-none" placeholder="e.g., Purok A">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Street Name</label>
+                    <input type="text" id="editAddressStreet" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-green-500 focus:ring-2 focus:ring-green-200 outline-none" placeholder="Optional">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Description</label>
+                    <textarea id="editAddressDescription" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-green-500 focus:ring-2 focus:ring-green-200 outline-none" rows="2" placeholder="Additional notes..."></textarea>
+                </div>
+            </div>
+
+            <div class="bg-slate-50 px-6 py-4 flex gap-3">
+                <button type="button" onclick="submitEditAddress()" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-medium py-2 rounded-lg transition-colors">
+                    <i class="bi bi-check-lg mr-1"></i> Update
+                </button>
+                <button type="button" onclick="closeModal('editAddressModal')" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-900 font-medium py-2 rounded-lg transition-colors">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const API_URL = '/api';
+const ITEMS_PER_PAGE = 10;
+let accessToken = localStorage.getItem('access_token');
+let allBarangays = [];
+let allAddresses = [];
+let filteredBarangays = [];
+let filteredAddresses = [];
+let currentBarangayPage = 1;
+let currentAddressPage = 1;
+
+// Load initial data
+document.addEventListener('DOMContentLoaded', function() {
+    loadBarangays();
+    loadAddresses();
+});
+
+// Modal helpers
+function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+function openCreateBarangayModal() { openModal('createBarangayModal'); }
+function openCreateAddressModal() { openModal('createAddressModal'); }
+function openEditBarangayModal(id, name, code, population) {
+    document.getElementById('editBarangayId').value = id;
+    document.getElementById('editBarangayName').value = name;
+    document.getElementById('editBarangayCode').value = code;
+    document.getElementById('editBarangayPopulation').value = population;
+    openModal('editBarangayModal');
+}
+function openEditAddressModal(id, barangayId, purok, street, description) {
+    document.getElementById('editAddressId').value = id;
+    document.getElementById('editAddressBarangay').value = barangayId;
+    document.getElementById('editAddressPurok').value = purok;
+    document.getElementById('editAddressStreet').value = street;
+    document.getElementById('editAddressDescription').value = description;
+    openModal('editAddressModal');
+}
+
+// Barangay functions
+async function loadBarangays() {
+    try {
+        const response = await fetch(`${API_URL}/barangays/`, {
+            headers: { 'Authorization': `Bearer ${accessToken}` }
+        });
+        
+        if (response.ok) {
+            let data = await response.json();
+            // Handle paginated responses
+            if (data.results) {
+                allBarangays = data.results;
+            } else if (Array.isArray(data)) {
+                allBarangays = data;
+            } else {
+                console.error('Unexpected response format:', data);
+                allBarangays = [];
+            }
+            renderBarangayTable();
+            updateBarangayFilter();
+            updateAddressBarangaySelect();
+        } else {
+            console.error('Failed to load barangays:', response.status);
+        }
+    } catch (error) {
+        console.error('Error loading barangays:', error);
+    }
+}
+
+function renderBarangayTable() {
+    filteredBarangays = allBarangays;
+    currentBarangayPage = 1;
+    displayBarangayPage();
+}
+
+function displayBarangayPage() {
+    const tbody = document.getElementById('barangayTableBody');
+    
+    if (filteredBarangays.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="px-4 py-8 text-center text-slate-500">No barangays found</td></tr>';
+        document.getElementById('barangayStart').textContent = '0';
+        document.getElementById('barangayEnd').textContent = '0';
+        document.getElementById('barangayTotal').textContent = '0';
+        document.getElementById('barangayPageInfo').textContent = 'Page 0';
+        document.getElementById('barangayPrevBtn').disabled = true;
+        document.getElementById('barangayNextBtn').disabled = true;
+        return;
+    }
+
+    const start = (currentBarangayPage - 1) * ITEMS_PER_PAGE;
+    const end = start + ITEMS_PER_PAGE;
+    const pageData = filteredBarangays.slice(start, end);
+    const totalPages = Math.ceil(filteredBarangays.length / ITEMS_PER_PAGE);
+
+    tbody.innerHTML = pageData.map(b => `
+        <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 text-sm text-slate-900">${b.name}</td>
+            <td class="px-4 py-3 text-sm text-slate-600">${b.code}</td>
+            <td class="px-4 py-3 text-sm">
+                ${b.is_active ? '<span class="px-2 py-1 bg-green-100 text-green-700 rounded text-xs font-medium">Active</span>' : '<span class="px-2 py-1 bg-red-100 text-red-700 rounded text-xs font-medium">Inactive</span>'}
+            </td>
+            <td class="px-4 py-3 text-center space-x-2">
+                <button onclick="openEditBarangayModal(${b.id}, '${b.name}', '${b.code}', ${b.population})" class="text-blue-600 hover:text-blue-900 text-sm font-medium">
+                    <i class="bi bi-pencil"></i> Edit
+                </button>
+                <button onclick="deleteBarangay(${b.id})" class="text-red-600 hover:text-red-900 text-sm font-medium">
+                    <i class="bi bi-trash"></i> Delete
+                </button>
+            </td>
+        </tr>
+    `).join('');
+
+    document.getElementById('barangayStart').textContent = start + 1;
+    document.getElementById('barangayEnd').textContent = Math.min(end, filteredBarangays.length);
+    document.getElementById('barangayTotal').textContent = filteredBarangays.length;
+    document.getElementById('barangayPageInfo').textContent = `Page ${currentBarangayPage} of ${totalPages}`;
+    
+    document.getElementById('barangayPrevBtn').disabled = currentBarangayPage === 1;
+    document.getElementById('barangayNextBtn').disabled = currentBarangayPage === totalPages;
+}
+
+function filterAndDisplayBarangays() {
+    const searchTerm = document.getElementById('barangaySearchInput').value.toLowerCase();
+    filteredBarangays = allBarangays.filter(b => 
+        b.name.toLowerCase().includes(searchTerm) || 
+        b.code.toLowerCase().includes(searchTerm)
+    );
+    currentBarangayPage = 1;
+    displayBarangayPage();
+}
+
+function resetBarangaySearch() {
+    document.getElementById('barangaySearchInput').value = '';
+    filterAndDisplayBarangays();
+}
+
+function nextBarangayPage() {
+    const totalPages = Math.ceil(filteredBarangays.length / ITEMS_PER_PAGE);
+    if (currentBarangayPage < totalPages) {
+        currentBarangayPage++;
+        displayBarangayPage();
+    }
+}
+
+function previousBarangayPage() {
+    if (currentBarangayPage > 1) {
+        currentBarangayPage--;
+        displayBarangayPage();
+    }
+}
+
+async function submitCreateBarangay() {
+    const data = {
+        name: document.getElementById('barangayName').value,
+        code: document.getElementById('barangayCode').value,
+        population: parseInt(document.getElementById('barangayPopulation').value) || 0,
+        is_active: true
+    };
+
+    if (!data.name || !data.code) {
+        alert('Please fill in all required fields');
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API_URL}/barangays/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${accessToken}`
+            },
+            body: JSON.stringify(data)
+        });
+
+        if (response.ok) {
+            alert('Barangay created successfully');
+            closeModal('createBarangayModal');
+            document.getElementById('barangayName').value = '';
+            document.getElementById('barangayCode').value = '';
+            document.getElementById('barangayPopulation').value = '0';
+            loadBarangays();
+        } else {
+            const error = await response.json();
+            alert('Error: ' + (error.detail || JSON.stringify(error)));
+        }
+    } catch (error) {
+        alert('Failed to create barangay: ' + error.message);
+    }
+}
+
+async function deleteBarangay(id) {
+    if (!confirm('Delete this barangay? All associated puroks will remain.')) return;
+
+    try {
+        const response = await fetch(`${API_URL}/barangays/${id}/`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${accessToken}` }
+        });
+
+        if (response.ok || response.status === 204) {
+            alert('Barangay deleted successfully');
+            loadBarangays();
+        } else {
+            alert('Failed to delete barangay');
+        }
+    } catch (error) {
+        alert('Error: ' + error.message);
+    }
+}
+
+// Address functions
+async function loadAddresses() {
+    const barangayId = document.getElementById('filterBarangay').value;
+    const url = barangayId ? `${API_URL}/addresses/?barangay_id=${barangayId}` : `${API_URL}/addresses/`;
+
+    try {
+        const response = await fetch(url, {
+            headers: { 'Authorization': `Bearer ${accessToken}` }
+        });
+
+        if (response.ok) {
+            let data = await response.json();
+            // Handle paginated responses
+            if (data.results) {
+                allAddresses = data.results;
+            } else if (Array.isArray(data)) {
+                allAddresses = data;
+            } else {
+                console.error('Unexpected response format:', data);
+                allAddresses = [];
+            }
+            renderAddressTable();
+        } else {
+            console.error('Failed to load addresses:', response.status);
+        }
+    } catch (error) {
+        console.error('Error loading addresses:', error);
+    }
+}
+
+function renderAddressTable() {
+    filteredAddresses = allAddresses;
+    currentAddressPage = 1;
+    displayAddressPage();
+}
+
+function displayAddressPage() {
+    const tbody = document.getElementById('addressTableBody');
+    
+    if (filteredAddresses.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="px-4 py-8 text-center text-slate-500">No puroks found</td></tr>';
+        document.getElementById('addressStart').textContent = '0';
+        document.getElementById('addressEnd').textContent = '0';
+        document.getElementById('addressTotal').textContent = '0';
+        document.getElementById('addressPageInfo').textContent = 'Page 0';
+        document.getElementById('addressPrevBtn').disabled = true;
+        document.getElementById('addressNextBtn').disabled = true;
+        return;
+    }
+
+    const start = (currentAddressPage - 1) * ITEMS_PER_PAGE;
+    const end = start + ITEMS_PER_PAGE;
+    const pageData = filteredAddresses.slice(start, end);
+    const totalPages = Math.ceil(filteredAddresses.length / ITEMS_PER_PAGE);
+
+    tbody.innerHTML = pageData.map(a => `
+        <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 text-sm text-slate-900">${a.barangay_name}</td>
+            <td class="px-4 py-3 text-sm text-slate-600">${a.purok}</td>
+            <td class="px-4 py-3 text-sm">
+                ${a.is_active ? '<span class="px-2 py-1 bg-green-100 text-green-700 rounded text-xs font-medium">Active</span>' : '<span class="px-2 py-1 bg-red-100 text-red-700 rounded text-xs font-medium">Inactive</span>'}
+            </td>
+            <td class="px-4 py-3 text-center space-x-2">
+                <button onclick="openEditAddressModal(${a.id}, ${a.barangay}, '${a.purok}', '${a.street || ''}', '${a.description || ''}')" class="text-blue-600 hover:text-blue-900 text-sm font-medium">
+                    <i class="bi bi-pencil"></i> Edit
+                </button>
+                <button onclick="deleteAddress(${a.id})" class="text-red-600 hover:text-red-900 text-sm font-medium">
+                    <i class="bi bi-trash"></i> Delete
+                </button>
+            </td>
+        </tr>
+    `).join('');
+
+    document.getElementById('addressStart').textContent = start + 1;
+    document.getElementById('addressEnd').textContent = Math.min(end, filteredAddresses.length);
+    document.getElementById('addressTotal').textContent = filteredAddresses.length;
+    document.getElementById('addressPageInfo').textContent = `Page ${currentAddressPage} of ${totalPages}`;
+    
+    document.getElementById('addressPrevBtn').disabled = currentAddressPage === 1;
+    document.getElementById('addressNextBtn').disabled = currentAddressPage === totalPages;
+}
+
+function filterAndDisplayAddresses() {
+    const barangayId = document.getElementById('filterBarangay').value;
+    const searchTerm = document.getElementById('addressSearchInput').value.toLowerCase();
+    
+    filteredAddresses = allAddresses.filter(a => {
+        const matchesBarangay = !barangayId || a.barangay == barangayId;
+        const matchesSearch = a.purok.toLowerCase().includes(searchTerm) || 
+                             (a.street && a.street.toLowerCase().includes(searchTerm)) ||
+                             (a.description && a.description.toLowerCase().includes(searchTerm));
+        return matchesBarangay && matchesSearch;
+    });
+    currentAddressPage = 1;
+    displayAddressPage();
+}
+
+function resetAddressSearch() {
+    document.getElementById('addressSearchInput').value = '';
+    filterAndDisplayAddresses();
+}
+
+function nextAddressPage() {
+    const totalPages = Math.ceil(filteredAddresses.length / ITEMS_PER_PAGE);
+    if (currentAddressPage < totalPages) {
+        currentAddressPage++;
+        displayAddressPage();
+    }
+}
+
+function previousAddressPage() {
+    if (currentAddressPage > 1) {
+        currentAddressPage--;
+        displayAddressPage();
+    }
+}
+
+function updateBarangayFilter() {
+    const select = document.getElementById('filterBarangay');
+    const current = select.value;
+    select.innerHTML = '<option value="">-- All Barangays --</option>';
+    allBarangays.forEach(b => {
+        select.innerHTML += `<option value="${b.id}">${b.name}</option>`;
+    });
+    select.value = current;
+}
+
+function updateAddressBarangaySelect() {
+    const select = document.getElementById('addressBarangay');
+    select.innerHTML = '<option value="">-- Select Barangay --</option>';
+    allBarangays.forEach(b => {
+        select.innerHTML += `<option value="${b.id}">${b.name}</option>`;
+    });
+}
+
+async function submitCreateAddress() {
+    const data = {
+        barangay: parseInt(document.getElementById('addressBarangay').value),
+        purok: document.getElementById('addressPurok').value,
+        street: document.getElementById('addressStreet').value || null,
+        description: document.getElementById('addressDescription').value || null,
+        is_active: true
+    };
+
+    if (!data.barangay || !data.purok) {
+        alert('Please fill in all required fields');
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API_URL}/addresses/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${accessToken}`
+            },
+            body: JSON.stringify(data)
+        });
+
+        if (response.ok) {
+            alert('Purok created successfully');
+            closeModal('createAddressModal');
+            document.getElementById('addressBarangay').value = '';
+            document.getElementById('addressPurok').value = '';
+            document.getElementById('addressStreet').value = '';
+            document.getElementById('addressDescription').value = '';
+            loadAddresses();
+        } else {
+            const error = await response.json();
+            alert('Error: ' + (error.detail || JSON.stringify(error)));
+        }
+    } catch (error) {
+        alert('Failed to create purok: ' + error.message);
+    }
+}
+
+async function deleteAddress(id) {
+    if (!confirm('Delete this purok?')) return;
+
+    try {
+        const response = await fetch(`${API_URL}/addresses/${id}/`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${accessToken}` }
+        });
+
+        if (response.ok || response.status === 204) {
+            alert('Purok deleted successfully');
+            loadAddresses();
+        } else {
+            alert('Failed to delete purok');
+        }
+    } catch (error) {
+        alert('Error: ' + error.message);
+    }
+}
+
+// Edit Barangay function
+async function submitEditBarangay() {
+    const id = document.getElementById('editBarangayId').value;
+    const data = {
+        name: document.getElementById('editBarangayName').value,
+        code: document.getElementById('editBarangayCode').value,
+        population: parseInt(document.getElementById('editBarangayPopulation').value) || 0,
+        is_active: true
+    };
+
+    if (!data.name || !data.code) {
+        alert('Please fill in all required fields');
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API_URL}/barangays/${id}/`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${accessToken}`
+            },
+            body: JSON.stringify(data)
+        });
+
+        if (response.ok) {
+            alert('Barangay updated successfully');
+            closeModal('editBarangayModal');
+            loadBarangays();
+        } else {
+            const error = await response.json();
+            alert('Error: ' + (error.detail || JSON.stringify(error)));
+        }
+    } catch (error) {
+        alert('Failed to update barangay: ' + error.message);
+    }
+}
+
+// Edit Address function
+async function submitEditAddress() {
+    const id = document.getElementById('editAddressId').value;
+    const data = {
+        barangay: parseInt(document.getElementById('editAddressBarangay').value),
+        purok: document.getElementById('editAddressPurok').value,
+        street: document.getElementById('editAddressStreet').value || null,
+        description: document.getElementById('editAddressDescription').value || null,
+        is_active: true
+    };
+
+    if (!data.barangay || !data.purok) {
+        alert('Please fill in all required fields');
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API_URL}/addresses/${id}/`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${accessToken}`
+            },
+            body: JSON.stringify(data)
+        });
+
+        if (response.ok) {
+            alert('Purok updated successfully');
+            closeModal('editAddressModal');
+            loadAddresses();
+        } else {
+            const error = await response.json();
+            alert('Error: ' + (error.detail || JSON.stringify(error)));
+        }
+    } catch (error) {
+        alert('Failed to update purok: ' + error.message);
+    }
+}
+</script>
+{% endblock %}

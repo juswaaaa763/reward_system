@@ -1,0 +1,573 @@
+{% extends "staff/base.html" %}
+{% load static %}
+
+{% block title %}Scan Redemption QR Code - Staff{% endblock %}
+
+{% block content %}
+<div class="bg-gradient-to-br from-slate-50 via-blue-50 to-purple-50 rounded-lg min-h-screen">
+    <div class="px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Header -->
+        <div class="mb-8 animate-slide-down">
+            <h1 class="text-4xl font-bold gradient-text mb-2">Redemption QR Scanner</h1>
+            <p class="text-gray-600 text-lg">Scan redemption receipt QR codes to verify and process item claims</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Left Column: Scanner -->
+            <div class="space-y-6">
+                <!-- Scanner Card -->
+                <div class="card-modern shadow-sm border border-slate-100 overflow-hidden">
+                    <div class="p-4 border-b border-slate-100 bg-gradient-to-r from-blue-600 to-indigo-600 flex justify-between items-center">
+                        <h3 class="font-bold text-white flex items-center gap-2">
+                            <i class="bi bi-camera-video text-lg"></i> Camera Scanner
+                        </h3>
+                        <span id="scannerStatusBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-white/20 text-white">Idle</span>
+                    </div>
+                    
+                    <div class="p-6">
+                        <!-- Scanner Viewport -->
+                        <div class="relative w-full rounded-xl overflow-hidden bg-slate-900 mb-4 min-h-[300px]">
+                            <div id="qr-reader" class="w-full h-full"></div>
+                            <!-- Placeholder/Initial State -->
+                            <div id="scannerPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center text-slate-500 z-0">
+                                <i class="bi bi-qr-code-scan text-6xl mb-4 opacity-20"></i>
+                                <p class="text-sm">Camera is inactive</p>
+                            </div>
+                        </div>
+
+                        <!-- Controls -->
+                        <style>
+                            #startScanBtn { background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); }
+                            #startScanBtn:hover { opacity: 0.9; }
+                        </style>
+                        <div class="flex flex-col gap-3">
+                            <button id="startScanBtn" onclick="startScanner()" class="w-full py-3 text-white rounded-xl font-bold shadow-lg transition-all flex items-center justify-center gap-2 hover:shadow-xl">
+                                <i class="bi bi-camera-fill"></i> Start Scanner
+                            </button>
+                            <button id="stopScanBtn" onclick="stopScanner()" class="hidden w-full py-3 bg-red-500 hover:bg-red-600 text-white rounded-xl font-bold shadow-lg shadow-red-200 transition-all flex items-center justify-center gap-2">
+                                <i class="bi bi-stop-circle-fill"></i> Stop Scanner
+                            </button>
+                        </div>
+
+                        <!-- Manual Entry -->
+                        <div class="mt-6 pt-6 border-t border-slate-200">
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Manual Entry</label>
+                            <div class="flex gap-2">
+                                <input type="text" id="manualUuid" placeholder="Enter redemption UUID" class="flex-1 px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all text-slate-700">
+                                <button onclick="verifyManualUuid()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl font-bold transition-colors shadow-md">
+                                    Verify
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Instructions -->
+                <div class="bg-blue-50 rounded-2xl p-6 border border-blue-200">
+                    <h4 class="font-bold text-blue-900 mb-3 flex items-center gap-2">
+                        <i class="bi bi-info-circle-fill"></i> How to Scan
+                    </h4>
+                    <ol class="list-decimal list-inside space-y-2 text-sm text-blue-800 font-medium">
+                        <li>Click "Start Scanner" to activate the camera</li>
+                        <li>Allow camera permissions when prompted</li>
+                        <li>Position the redemption receipt QR code within the frame</li>
+                        <li>Wait for automatic detection and verification</li>
+                        <li>Review the redemption details on the right</li>
+                        <li>Click "Confirm Claim" to process the item claim</li>
+                    </ol>
+                </div>
+            </div>
+
+            <!-- Right Column: Results -->
+            <div class="space-y-6">
+                <!-- Result Card -->
+                <div id="redemptionCard" class="hidden card-modern shadow-lg border border-slate-100 overflow-hidden relative">
+                    <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-blue-500 to-indigo-600"></div>
+                    <div class="p-6" id="redemptionDetails">
+                        <!-- Content injected via JS -->
+                    </div>
+                </div>
+
+                <!-- Empty State -->
+                <div id="placeholderCard" class="card-modern shadow-sm border border-slate-200 p-12 text-center">
+                    <div class="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="bi bi-qr-code text-4xl text-slate-300"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-900">No QR Code Scanned</h3>
+                    <p class="text-slate-500 mt-1">Scan a redemption receipt to view details here</p>
+                </div>
+
+                <!-- Recent Scans -->
+                <div class="card-modern shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-4 border-b border-slate-100 bg-slate-50">
+                        <h3 class="font-bold text-slate-800 text-sm uppercase tracking-wider">Recent Scans</h3>
+                    </div>
+                    <div id="recentScans" class="divide-y divide-slate-100">
+                        <div class="p-8 text-center text-slate-400 text-sm">No recent scans</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tailwind Modal -->
+<div id="claimModal" class="hidden fixed inset-0 z-50" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+    <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm transition-opacity" onclick="closeClaimModal()"></div>
+    <div class="fixed inset-0 z-10 overflow-y-auto">
+        <div class="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
+            <div class="relative transform overflow-hidden rounded-2xl bg-white text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-lg">
+                <div class="bg-white px-6 py-6">
+                    <div class="flex items-center gap-4 mb-6">
+                        <div class="flex-shrink-0 w-12 h-12 rounded-full bg-emerald-100 flex items-center justify-center">
+                            <i class="bi bi-check-lg text-emerald-600 text-xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-900">Confirm Item Claim</h3>
+                            <p class="text-sm text-slate-500">Verify the details before completing</p>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-amber-50 border-l-4 border-amber-400 p-4 mb-6 rounded-r-lg">
+                        <div class="flex">
+                            <div class="flex-shrink-0">
+                                <i class="bi bi-exclamation-triangle text-amber-400"></i>
+                            </div>
+                            <div class="ml-3">
+                                <p class="text-sm text-amber-700 font-medium">
+                                    This action will mark the item as claimed and cannot be undone.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="claimSummary" class="space-y-3 text-sm text-slate-600 bg-slate-50 p-4 rounded-xl border border-slate-100">
+                        <!-- Summary injected via JS -->
+                    </div>
+                </div>
+                <div class="bg-slate-50 px-6 py-4 flex flex-row-reverse gap-3">
+                    <button type="button" onclick="confirmClaim()" class="inline-flex justify-center rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-emerald-500 transition-colors">
+                        Confirm Claim
+                    </button>
+                    <button type="button" onclick="closeClaimModal()" class="inline-flex justify-center rounded-xl bg-white px-4 py-2 text-sm font-bold text-slate-700 shadow-sm ring-1 ring-inset ring-slate-300 hover:bg-slate-50 transition-colors">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Notification -->
+<div id="toast" class="hidden fixed bottom-6 right-6 z-[60] transform transition-all duration-300 translate-y-10 opacity-0">
+    <div class="bg-slate-800 text-white px-6 py-4 rounded-xl shadow-2xl flex items-center gap-4 min-w-[300px] border border-slate-700">
+        <div id="toastIcon" class="text-2xl"></div>
+        <div>
+            <h4 id="toastTitle" class="font-bold text-sm">Notification</h4>
+            <p id="toastMessage" class="text-xs text-slate-300 mt-0.5">Message goes here</p>
+        </div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+<script>
+    // Check if user is authenticated
+    const accessToken = localStorage.getItem('access_token');
+    if (!accessToken) {
+        console.warn('No authentication token found. Redirecting to login...');
+        window.location.href = '/login/';
+    }
+
+    let html5QrCode;
+    let currentRedemption = null;
+    let recentScans = [];
+    const API_URL = '/api';
+
+    // API Request Helper
+    async function apiRequest(endpoint, options = {}) {
+        const token = localStorage.getItem('access_token');
+        const response = await fetch(API_URL + endpoint, {
+            ...options,
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+
+        return {
+            ok: response.ok,
+            status: response.status,
+            data: await response.json()
+        };
+    }
+
+    // Start the QR scanner
+    async function startScanner() {
+        try {
+            const qrReader = document.getElementById('qr-reader');
+            const placeholder = document.getElementById('scannerPlaceholder');
+            const startBtn = document.getElementById('startScanBtn');
+            const stopBtn = document.getElementById('stopScanBtn');
+            const badge = document.getElementById('scannerStatusBadge');
+
+            placeholder.style.display = 'none';
+            startBtn.classList.add('hidden');
+            stopBtn.classList.remove('hidden');
+            
+            badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-white/20 text-white animate-pulse';
+            badge.textContent = 'Scanning...';
+
+            html5QrCode = new Html5Qrcode("qr-reader");
+
+            await html5QrCode.start(
+                { facingMode: "environment" },
+                {
+                    fps: 10,
+                    qrbox: { width: 250, height: 250 }
+                },
+                onScanSuccess,
+                onScanError
+            );
+        } catch (err) {
+            console.error('Error starting scanner:', err);
+            showToast('error', 'Camera Error', err.message);
+            stopScanner();
+        }
+    }
+
+    // Stop the QR scanner
+    async function stopScanner() {
+        if (html5QrCode) {
+            try {
+                await html5QrCode.stop();
+                html5QrCode = null;
+            } catch (err) {
+                console.error('Error stopping scanner:', err);
+            }
+        }
+        
+        document.getElementById('scannerPlaceholder').style.display = 'flex';
+        document.getElementById('startScanBtn').classList.remove('hidden');
+        document.getElementById('stopScanBtn').classList.add('hidden');
+        
+        const badge = document.getElementById('scannerStatusBadge');
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-white/20 text-white';
+        badge.textContent = 'Idle';
+    }
+
+    // Handle successful scan
+    function onScanSuccess(decodedText, decodedResult) {
+        console.log('QR Code detected:', decodedText);
+        
+        // Extract UUID from QR code format: REDEMPTION:uuid
+        let uuid = decodedText;
+        if (decodedText.startsWith('REDEMPTION:')) {
+            uuid = decodedText.substring('REDEMPTION:'.length);
+        }
+        
+        verifyRedemption(uuid);
+    }
+
+    // Handle scan errors
+    function onScanError(error) {
+        // Ignore scanning errors
+    }
+
+    // Verify redemption from scanned UUID
+    async function verifyRedemption(uuid) {
+        const badge = document.getElementById('scannerStatusBadge');
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-700';
+        badge.textContent = 'Verifying...';
+
+        try {
+            const result = await apiRequest('/redemptions/verify_qr/', {
+                method: 'POST',
+                body: JSON.stringify({ uuid: uuid })
+            });
+
+            if (result.ok) {
+                stopScanner();
+                currentRedemption = result.data;
+                displayRedemptionDetails(result.data);
+                addToRecentScans(result.data);
+                showToast('success', 'Verified', 'Redemption code verified successfully');
+            } else {
+                const errorData = result.data || {};
+                let errorMessage = 'Invalid QR code';
+                
+                if (errorData.error) {
+                    errorMessage = errorData.error;
+                } else if (result.status === 404) {
+                    errorMessage = '❌ QR code not found in system. Please check the code and try again.';
+                } else if (result.status === 403) {
+                    errorMessage = '🔒 You don\'t have permission to verify this QR code.';
+                } else if (result.status === 400) {
+                    errorMessage = errorData.detail || errorMessage;
+                }
+                
+                badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700';
+                badge.textContent = 'Invalid Code';
+                
+                showToast('error', 'QR Code Invalid', errorMessage);
+                
+                setTimeout(() => {
+                    if (!html5QrCode || !html5QrCode.isScanning) {
+                        resumeScanner();
+                    }
+                }, 2000);
+            }
+        } catch (error) {
+            console.error('Error verifying redemption:', error);
+            
+            const badge = document.getElementById('scannerStatusBadge');
+            badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700';
+            badge.textContent = 'Error';
+            
+            showToast('error', 'Connection Error', 'Could not connect to server. Please try again.');
+            
+            setTimeout(() => {
+                if (!html5QrCode || !html5QrCode.isScanning) {
+                    resumeScanner();
+                }
+            }, 2000);
+        }
+    }
+
+    // Resume the scanner
+    function resumeScanner() {
+        if (html5QrCode) {
+            const badge = document.getElementById('scannerStatusBadge');
+            badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-700';
+            badge.textContent = 'Scanning...';
+        }
+    }
+
+    // Verify manually entered UUID
+    function verifyManualUuid() {
+        const uuid = document.getElementById('manualUuid').value.trim();
+        if (uuid) {
+            verifyRedemption(uuid);
+        } else {
+            showToast('warning', 'Input Required', 'Please enter a UUID');
+        }
+    }
+
+    // Display redemption details
+    function displayRedemptionDetails(redemption) {
+        document.getElementById('placeholderCard').classList.add('hidden');
+        document.getElementById('redemptionCard').classList.remove('hidden');
+
+        const detailsDiv = document.getElementById('redemptionDetails');
+        const statusClass = redemption.status === 'APPROVED' ? 'success' : 'warning';
+
+        detailsDiv.innerHTML = `
+            <div class="text-center mb-6">
+                ${redemption.item_image ?
+                    `<img src="${redemption.item_image}" class="w-full max-h-48 object-contain rounded-xl bg-slate-50 mb-4">` :
+                    `<div class="w-full h-48 bg-slate-50 rounded-xl flex items-center justify-center mb-4"><i class="bi bi-gift text-6xl text-slate-200"></i></div>`
+                }
+                <h4 class="text-xl font-bold text-slate-900">${redemption.item_name}</h4>
+                <div class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold mt-2 ${statusClass === 'success' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+                    <span class="w-2 h-2 rounded-full ${statusClass === 'success' ? 'bg-emerald-500' : 'bg-amber-500'}"></span>
+                    ${redemption.status}
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                    <p class="text-xs text-slate-500 font-bold uppercase">Citizen</p>
+                    <p class="font-bold text-slate-900 truncate" title="${redemption.citizen_name}">${redemption.citizen_name}</p>
+                    <p class="text-xs text-slate-500 truncate" title="${redemption.citizen_email}">${redemption.citizen_email}</p>
+                </div>
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                    <p class="text-xs text-slate-500 font-bold uppercase">Details</p>
+                    <div class="flex justify-between items-center mt-1">
+                        <span class="text-sm font-medium">Qty: ${redemption.quantity}</span>
+                        <span class="text-sm font-bold text-amber-600"><i class="bi bi-star-fill"></i> ${redemption.total_points}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-3 mb-6">
+                <div class="flex justify-between text-sm border-b border-slate-100 pb-2">
+                    <span class="text-slate-500">Receipt #</span>
+                    <span class="font-mono font-bold text-slate-700">${redemption.redemption_uuid.substring(0, 8).toUpperCase()}</span>
+                </div>
+                <div class="flex justify-between text-sm border-b border-slate-100 pb-2">
+                    <span class="text-slate-500">Requested</span>
+                    <span class="font-medium text-slate-900">${formatDateTime(redemption.requested_at)}</span>
+                </div>
+            </div>
+
+            ${redemption.status === 'APPROVED' ? `
+                <button onclick="openClaimModal()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold shadow-lg shadow-emerald-200 transition-all flex items-center justify-center gap-2">
+                    <i class="bi bi-check-circle-fill"></i> Confirm Claim
+                </button>
+            ` : `
+                <div class="p-4 bg-amber-50 text-amber-800 rounded-xl text-sm font-medium flex items-center gap-3">
+                    <i class="bi bi-exclamation-triangle-fill text-xl"></i>
+                    Cannot claim: Status is ${redemption.status}
+                </div>
+            `}
+        `;
+    }
+
+    // Modal Functions
+    function openClaimModal() {
+        if (!currentRedemption) return;
+
+        const summaryDiv = document.getElementById('claimSummary');
+        summaryDiv.innerHTML = `
+            <div class="flex justify-between">
+                <span class="font-medium">Citizen:</span>
+                <span class="font-bold text-slate-900">${currentRedemption.citizen_name}</span>
+            </div>
+            <div class="flex justify-between">
+                <span class="font-medium">Item:</span>
+                <span class="font-bold text-slate-900">${currentRedemption.item_name}</span>
+            </div>
+            <div class="flex justify-between">
+                <span class="font-medium">Quantity:</span>
+                <span class="font-bold text-slate-900">${currentRedemption.quantity}</span>
+            </div>
+            <div class="flex justify-between">
+                <span class="font-medium">Points:</span>
+                <span class="font-bold text-amber-600"><i class="bi bi-star-fill"></i> ${currentRedemption.total_points}</span>
+            </div>
+        `;
+
+        document.getElementById('claimModal').classList.remove('hidden');
+    }
+
+    function closeClaimModal() {
+        document.getElementById('claimModal').classList.add('hidden');
+    }
+
+    // Confirm the claim
+    async function confirmClaim() {
+        if (!currentRedemption) return;
+
+        try {
+            const result = await apiRequest(`/redemptions/${currentRedemption.id}/process/`, {
+                method: 'POST',
+                body: JSON.stringify({
+                    action: 'claim',
+                    notes: 'Item claimed at Municipal Hall via QR scan'
+                })
+            });
+
+            if (result.ok) {
+                closeClaimModal();
+                showToast('success', 'Success', 'Item claimed successfully!');
+                
+                currentRedemption.status = 'CLAIMED';
+                displayRedemptionDetails(currentRedemption);
+                
+                if (recentScans.length > 0 && recentScans[0].uuid === currentRedemption.redemption_uuid) {
+                    recentScans[0].status = 'CLAIMED';
+                    displayRecentScans();
+                }
+
+                document.getElementById('manualUuid').value = '';
+            } else {
+                showToast('error', 'Error', result.data?.error || 'Failed to claim item');
+            }
+        } catch (error) {
+            console.error('Error claiming item:', error);
+            showToast('error', 'Connection Error', 'Error connecting to server');
+        }
+    }
+
+    // Add to recent scans
+    function addToRecentScans(redemption) {
+        recentScans.unshift({
+            uuid: redemption.redemption_uuid,
+            citizen: redemption.citizen_name,
+            item: redemption.item_name,
+            status: redemption.status,
+            time: new Date().toLocaleTimeString()
+        });
+
+        if (recentScans.length > 5) {
+            recentScans = recentScans.slice(0, 5);
+        }
+
+        displayRecentScans();
+    }
+
+    // Display recent scans
+    function displayRecentScans() {
+        const container = document.getElementById('recentScans');
+
+        if (recentScans.length === 0) {
+            container.innerHTML = '<div class="p-8 text-center text-slate-400 text-sm">No recent scans</div>';
+            return;
+        }
+
+        container.innerHTML = recentScans.map(scan => `
+            <div class="p-4 hover:bg-slate-50 transition-colors flex justify-between items-center">
+                <div>
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="font-bold text-slate-900 text-sm">${scan.citizen}</span>
+                        <span class="text-xs text-slate-400">• ${scan.time}</span>
+                    </div>
+                    <div class="text-xs text-slate-500">${scan.item}</div>
+                </div>
+                <span class="px-2 py-1 rounded-full text-xs font-bold ${scan.status === 'CLAIMED' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+                    ${scan.status}
+                </span>
+            </div>
+        `).join('');
+    }
+
+    // Toast Notification
+    function showToast(type, title, message) {
+        const toast = document.getElementById('toast');
+        const icon = document.getElementById('toastIcon');
+        const titleEl = document.getElementById('toastTitle');
+        const msgEl = document.getElementById('toastMessage');
+
+        toast.classList.remove('hidden');
+        void toast.offsetWidth;
+        toast.classList.remove('translate-y-10', 'opacity-0');
+
+        titleEl.textContent = title;
+        msgEl.textContent = message;
+
+        if (type === 'success') {
+            icon.innerHTML = '<i class="bi bi-check-circle-fill text-emerald-400"></i>';
+        } else if (type === 'error') {
+            icon.innerHTML = '<i class="bi bi-x-circle-fill text-red-400"></i>';
+        } else {
+            icon.innerHTML = '<i class="bi bi-info-circle-fill text-blue-400"></i>';
+        }
+
+        setTimeout(() => {
+            toast.classList.add('translate-y-10', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 300);
+        }, 3000);
+    }
+
+    // Utility functions
+    function formatDateTime(dateString) {
+        if (!dateString) return 'N/A';
+        try {
+            const date = new Date(dateString);
+            if (isNaN(date.getTime())) return 'Invalid Date';
+            return date.toLocaleString('en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        } catch (e) {
+            return 'Invalid Date';
+        }
+    }
+</script>
+{% endblock %}

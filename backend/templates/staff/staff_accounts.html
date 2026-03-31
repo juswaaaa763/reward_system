@@ -1,0 +1,646 @@
+{% extends "staff/base.html" %}
+{% load static %}
+
+{% block title %}Manage Staff Accounts - Staff{% endblock %}
+
+{% block content %}
+<div class="bg-gradient-to-br from-slate-50 via-blue-50 to-purple-50 rounded-lg">
+    <!-- Main Container -->
+    <div class="px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Header Section -->
+        <div class="mb-8 animate-slide-down">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <h1 class="text-4xl font-bold gradient-text mb-2">Staff Accounts</h1>
+                    <p class="text-gray-600 text-lg">Manage staff members and their permissions</p>
+                </div>
+                <button onclick="openCreateStaffModal()" class="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold transition-all hover:shadow-md flex items-center gap-2">
+                    <i class="bi bi-plus-circle"></i> Add Staff Member
+                </button>
+            </div>
+        </div>
+
+        <!-- Stats Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <!-- Total Staff Card -->
+            <div class="card-modern card-hover group p-6 relative overflow-hidden">
+                <div class="absolute top-4 right-4 w-24 h-24 opacity-10 text-blue-500 text-6xl group-hover:opacity-20 transition-opacity flex items-center justify-center">
+                    <i class="bi bi-people"></i>
+                </div>
+                <div class="relative z-10">
+                    <div class="mb-4">
+                        <span class="text-gray-600 text-sm font-medium">Total Staff Members</span>
+                    </div>
+                    <h2 id="totalStaff" class="text-3xl font-bold text-gray-900 mb-2">0</h2>
+                    <p class="text-sm text-gray-500">Active staff accounts</p>
+                </div>
+            </div>
+
+            <!-- Active Staff Card -->
+            <div class="card-modern card-hover group p-6 relative overflow-hidden">
+                <div class="absolute top-4 right-4 w-24 h-24 opacity-10 text-green-500 text-6xl group-hover:opacity-20 transition-opacity flex items-center justify-center">
+                    <i class="bi bi-check-circle"></i>
+                </div>
+                <div class="relative z-10">
+                    <div class="mb-4">
+                        <span class="text-gray-600 text-sm font-medium">Active Members</span>
+                    </div>
+                    <h2 id="activeStaff" class="text-3xl font-bold text-gray-900 mb-2">0</h2>
+                    <p class="text-sm text-gray-500">Currently active accounts</p>
+                </div>
+            </div>
+
+            <!-- Inactive Staff Card -->
+            <div class="card-modern card-hover group p-6 relative overflow-hidden">
+                <div class="absolute top-4 right-4 w-24 h-24 opacity-10 text-red-500 text-6xl group-hover:opacity-20 transition-opacity flex items-center justify-center">
+                    <i class="bi bi-x-circle"></i>
+                </div>
+                <div class="relative z-10">
+                    <div class="mb-4">
+                        <span class="text-gray-600 text-sm font-medium">Inactive Members</span>
+                    </div>
+                    <h2 id="inactiveStaff" class="text-3xl font-bold text-gray-900 mb-2">0</h2>
+                    <p class="text-sm text-gray-500">Deactivated accounts</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search & Filter -->
+        <div class="card-modern p-4 mb-6">
+            <div class="flex items-center gap-2 mb-4">
+                <i class="bi bi-funnel text-blue-600"></i>
+                <h3 class="font-semibold text-gray-900">Search & Filter</h3>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Search by Name or Email</label>
+                    <input type="text" id="staffSearch" placeholder="Search..." class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Role</label>
+                    <select id="roleFilter" class="w-full px-4 py-2 rounded-lg border border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all bg-white">
+                        <option value="">All Roles</option>
+                        <option value="STAFF">Staff</option>
+                        <option value="MANAGER">Manager</option>
+                        <option value="ADMIN">Admin</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                    <select id="statusFilter" class="w-full px-4 py-2 rounded-lg border border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all bg-white">
+                        <option value="">All Status</option>
+                        <option value="true">Active</option>
+                        <option value="false">Inactive</option>
+                    </select>
+                </div>
+                <div class="flex items-end">
+                    <button onclick="loadStaffMembers()" class="w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-all hover:shadow-md">
+                        <i class="bi bi-search mr-2"></i> Search
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Staff Table -->
+        <div class="card-modern shadow-sm">
+            <div class="p-6">
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-slate-50 border-b border-slate-200">
+                            <tr>
+                                <th class="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Name</th>
+                                <th class="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Email</th>
+                                <th class="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Role</th>
+                                <th class="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Status</th>
+                                <th class="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Joined</th>
+                                <th class="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="staffTableBody" class="divide-y divide-slate-100">
+                            <tr>
+                                <td colspan="6" class="px-6 py-8 text-center text-slate-500">
+                                    <div class="flex justify-center">
+                                        <div class="flex flex-col items-center gap-3">
+                                            <div class="w-8 h-8 rounded-full border-4 border-slate-200 border-t-slate-600 animate-spin"></div>
+                                            <p class="text-sm">Loading staff members...</p>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pagination -->
+        <div class="mt-8 flex justify-center items-center gap-2">
+            <nav id="staffPaginationContainer" class="flex items-center gap-1" aria-label="Staff pagination">
+                <!-- Dynamic pagination buttons -->
+            </nav>
+        </div>
+    </div>
+</div>
+
+<!-- Create/Edit Staff Modal -->
+<div id="staffModal" class="hidden fixed inset-0 bg-black bg-opacity-70 z-50 flex items-start justify-center p-2 sm:p-4 backdrop-blur-sm overflow-y-auto pt-32">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl mx-1.5 flex flex-col max-h-[calc(100vh-8rem)] overflow-hidden transform transition-all">
+        <!-- Modal Header -->
+        <div class="p-4 border-b border-slate-200 bg-white flex justify-between items-center shrink-0 z-10">
+            <h2 id="modalTitle" class="text-2xl font-bold text-slate-900">Add Staff Member</h2>
+            <button onclick="closeStaffModal()" class="text-slate-500 hover:text-slate-700 text-2xl transition-colors">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+
+        <!-- Modal Body (Scrollable) -->
+        <div class="flex-1 overflow-y-auto p-4">
+            <form id="staffForm" class="space-y-6">
+                <!-- Personal Info Section -->
+                <div class="bg-gray-50 p-4 rounded-xl border border-gray-100">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                        <i class="bi bi-person-badge text-blue-600"></i> Personal Information
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">First Name *</label>
+                            <input type="text" id="staffFirstName" required class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Last Name *</label>
+                            <input type="text" id="staffLastName" required class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Email *</label>
+                            <input type="email" id="staffEmail" required class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Phone Number</label>
+                            <input type="tel" id="staffPhone" class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all bg-white">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Role & Permissions Section -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <!-- Role Selection -->
+                    <div class="md:col-span-1">
+                        <div class="bg-blue-50 p-4 rounded-xl border border-blue-100 h-full">
+                            <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                                <i class="bi bi-shield-lock text-blue-600"></i> Role
+                            </h3>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Select Role *</label>
+                            <select id="staffRole" required class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all bg-white">
+                                <option value="">Select a role</option>
+                                <option value="STAFF">Staff Member</option>
+                                <option value="MANAGER">Manager</option>
+                            </select>
+                            <p class="text-xs text-gray-500 mt-3 leading-relaxed">
+                                <strong>Staff Member:</strong> Standard access based on selected permissions.<br><br>
+                                <strong>Manager:</strong> Full access to all staff management features.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Permissions Grid -->
+                    <div class="md:col-span-2">
+                        <div class="bg-white p-4 rounded-xl border border-gray-200 h-full">
+                            <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                                <i class="bi bi-key text-blue-600"></i> Access Permissions
+                            </h3>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                <!-- Basic Permissions -->
+                                <label class="flex items-center gap-3 cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors border border-transparent hover:border-gray-100">
+                                    <input type="checkbox" name="permission" value="CITIZEN_VIEW" class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer">
+                                    <span class="text-sm text-gray-700">View Citizens</span>
+                                </label>
+                                <label class="flex items-center gap-3 cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors border border-transparent hover:border-gray-100">
+                                    <input type="checkbox" name="permission" value="CITIZEN_VERIFY" class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer">
+                                    <span class="text-sm text-gray-700">Verify Citizens</span>
+                                </label>
+                                <label class="flex items-center gap-3 cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors border border-transparent hover:border-gray-100">
+                                    <input type="checkbox" name="permission" value="REDEMPTION_VIEW" class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer">
+                                    <span class="text-sm text-gray-700">View Redemptions</span>
+                                </label>
+                                <label class="flex items-center gap-3 cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors border border-transparent hover:border-gray-100">
+                                    <input type="checkbox" name="permission" value="REDEMPTION_APPROVE" class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer">
+                                    <span class="text-sm text-gray-700">Approve Redemptions</span>
+                                </label>
+                                <label class="flex items-center gap-3 cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors border border-transparent hover:border-gray-100">
+                                    <input type="checkbox" name="permission" value="NOTIFICATION_SEND" class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer">
+                                    <span class="text-sm text-gray-700">Send Notifications</span>
+                                </label>
+                                <label class="flex items-center gap-3 cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors border border-transparent hover:border-gray-100">
+                                    <input type="checkbox" name="permission" value="REPORTS_VIEW" class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer">
+                                    <span class="text-sm text-gray-700">View Reports</span>
+                                </label>
+
+                                <!-- Advanced Operations Header (Spans full width) -->
+                                <div class="col-span-full pt-3 mt-1 border-t border-gray-100">
+                                    <p class="text-xs font-bold text-blue-600 uppercase tracking-wider mb-2">Advanced Operations</p>
+                                </div>
+                                
+                                <label class="flex items-center gap-3 cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors border border-transparent hover:border-gray-100">
+                                    <input type="checkbox" name="permission" value="EVENT_MANAGE" class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer">
+                                    <span class="text-sm text-gray-700">Manage Events</span>
+                                </label>
+                                <label class="flex items-center gap-3 cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors border border-transparent hover:border-gray-100">
+                                    <input type="checkbox" name="permission" value="INVENTORY_MANAGE" class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer">
+                                    <span class="text-sm text-gray-700">Manage Inventory</span>
+                                </label>
+                                <label class="flex items-center gap-3 cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors border border-transparent hover:border-gray-100">
+                                    <input type="checkbox" name="permission" value="POINTS_ADJUST" class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer">
+                                    <span class="text-sm text-gray-700">Adjust Points</span>
+                                </label>
+                                <label class="flex items-center gap-3 cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors border border-transparent hover:border-gray-100">
+                                    <input type="checkbox" name="permission" value="USER_SUSPEND" class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer">
+                                    <span class="text-sm text-gray-700">Suspend Users</span>
+                                </label>
+                                <label class="flex items-center gap-3 cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors border border-transparent hover:border-gray-100">
+                                    <input type="checkbox" name="permission" value="ISSUE_RESOLVE" class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer">
+                                    <span class="text-sm text-gray-700">Resolve Issues</span>
+                                </label>
+                                <label class="flex items-center gap-3 cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors border border-transparent hover:border-gray-100">
+                                    <input type="checkbox" name="permission" value="BULK_ACTION" class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer">
+                                    <span class="text-sm text-gray-700">Bulk Actions</span>
+                                </label>
+                                <label class="flex items-center gap-3 cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors border border-transparent hover:border-gray-100">
+                                    <input type="checkbox" name="permission" value="SHIFT_VIEW" class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer">
+                                    <span class="text-sm text-gray-700">View Shifts</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="p-4 border-t border-gray-200 bg-white shrink-0 z-10">
+            <div class="flex gap-3 justify-end">
+                <button type="button" onclick="closeStaffModal()" class="px-6 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-semibold transition-all">
+                    Cancel
+                </button>
+                <button type="submit" form="staffForm" class="px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold transition-all hover:shadow-lg shadow-blue-200">
+                    Save Staff Member
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- View Details Modal -->
+<div id="staffDetailsModal" class="hidden fixed inset-0 bg-black bg-opacity-70 z-50 flex items-start justify-center p-2 sm:p-4 overflow-y-auto pt-32">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full mx-1.5 flex flex-col max-h-[calc(100vh-8rem)] overflow-hidden">
+        <div class="p-6 border-b border-slate-200 bg-white flex justify-between items-center shrink-0 z-10">
+            <h2 class="text-2xl font-bold text-slate-900">Staff Details</h2>
+            <button onclick="closeDetailsModal()" class="text-slate-500 hover:text-slate-700 text-2xl">
+                <i class="bi bi-x"></i>
+            </button>
+        </div>
+
+        <div id="staffDetailsContent" class="flex-1 overflow-y-auto p-6 space-y-4">
+            <!-- Content injected via JS -->
+        </div>
+
+        <div class="p-6 border-t border-slate-200 bg-gray-50 flex gap-3 shrink-0">
+            <button onclick="closeDetailsModal()" class="flex-1 px-4 py-3 bg-gray-200 hover:bg-gray-300 text-gray-900 rounded-lg font-semibold transition-all">
+                Close
+            </button>
+            <button id="editStaffBtn" class="flex-1 px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold transition-all hover:shadow-md">
+                Edit
+            </button>
+            <button id="deactivateStaffBtn" class="flex-1 px-4 py-3 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold transition-all hover:shadow-md">
+                Deactivate
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Check if user is authenticated
+    const accessToken = localStorage.getItem('access_token');
+    if (!accessToken) {
+        console.warn('No authentication token found. Redirecting to login...');
+        window.location.href = '/login/';
+    }
+
+    const itemsPerPage = 10;
+    let allStaff = [];
+    let currentPage = 1;
+    let currentStaffId = null;
+
+    // Load staff members
+    async function loadStaffMembers(page = 1) {
+        try {
+            const token = localStorage.getItem('access_token');
+            if (!token) {
+                window.location.href = '/login/';
+                return;
+            }
+
+            const response = await fetch('/api/staff/list/', {
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+            const data = await response.json();
+            
+            if (response.ok) {
+                allStaff = data.results || [];
+                currentPage = parseInt(page) || 1;
+                displayStaff(allStaff);
+                displayPagination(allStaff.length);
+                updateStats();
+            }
+        } catch (error) {
+            console.error('Error loading staff:', error);
+            alert('Failed to load staff members');
+        }
+    }
+
+    function displayStaff(staff) {
+        const search = (document.getElementById('staffSearch')?.value || '').toLowerCase();
+        const roleFilter = document.getElementById('roleFilter')?.value || '';
+        const statusFilter = document.getElementById('statusFilter')?.value || '';
+
+        let filtered = staff.filter(s => {
+            const fullName = `${s.first_name} ${s.last_name}`.toLowerCase();
+            const matchesSearch = fullName.includes(search) || s.email.toLowerCase().includes(search);
+            const matchesRole = !roleFilter || s.role === roleFilter;
+            const matchesStatus = statusFilter === '' || (statusFilter === 'true' ? s.is_active : !s.is_active);
+            return matchesSearch && matchesRole && matchesStatus;
+        });
+
+        const startIndex = (currentPage - 1) * itemsPerPage;
+        const endIndex = startIndex + itemsPerPage;
+        const paginatedStaff = filtered.slice(startIndex, endIndex);
+
+        const tbody = document.getElementById('staffTableBody');
+        
+        if (paginatedStaff.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="6" class="px-6 py-12 text-center text-slate-500">
+                        <p>${search ? 'No staff members match your search' : 'No staff members found'}</p>
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        tbody.innerHTML = paginatedStaff.map(staff => `
+            <tr class="hover:bg-slate-50 transition-colors">
+                <td class="px-6 py-4 font-medium text-slate-900">${staff.first_name} ${staff.last_name}</td>
+                <td class="px-6 py-4 text-slate-600">${staff.email}</td>
+                <td class="px-6 py-4">
+                    <span class="px-3 py-1 rounded-full text-xs font-bold
+                        ${staff.role === 'ADMIN' ? 'bg-red-100 text-red-700' : staff.role === 'MANAGER' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}">
+                        ${staff.role}
+                    </span>
+                </td>
+                <td class="px-6 py-4">
+                    <span class="px-3 py-1 rounded-full text-xs font-bold
+                        ${staff.is_active ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">
+                        ${staff.is_active ? 'Active' : 'Inactive'}
+                    </span>
+                </td>
+                <td class="px-6 py-4 text-slate-500 text-sm">${new Date(staff.date_joined).toLocaleDateString()}</td>
+                <td class="px-6 py-4">
+                    <button onclick="viewStaffDetails(${staff.id})" class="px-3 py-2 bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-lg text-sm font-medium transition-colors">
+                        <i class="bi bi-eye mr-1"></i> View
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function displayPagination(totalItems) {
+        const totalPages = Math.ceil(totalItems / itemsPerPage);
+        const container = document.getElementById('staffPaginationContainer');
+        
+        if (totalPages <= 1) {
+            container.innerHTML = '';
+            return;
+        }
+
+        container.innerHTML = '';
+        
+        // Previous button
+        const prevBtn = document.createElement('button');
+        prevBtn.className = `px-3 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 transition-colors ${currentPage === 1 ? 'opacity-50 cursor-not-allowed' : ''}`;
+        prevBtn.innerHTML = '<i class="bi bi-chevron-left"></i> Previous';
+        prevBtn.disabled = currentPage === 1;
+        prevBtn.onclick = () => {
+            if (currentPage > 1) {
+                loadStaffMembers(currentPage - 1);
+                window.scrollTo(0, 0);
+            }
+        };
+        container.appendChild(prevBtn);
+
+        // Page numbers
+        const startPage = Math.max(1, currentPage - 2);
+        const endPage = Math.min(totalPages, currentPage + 2);
+
+        if (startPage > 1) {
+            const firstBtn = document.createElement('button');
+            firstBtn.className = 'px-3 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 transition-colors';
+            firstBtn.textContent = '1';
+            firstBtn.onclick = () => { loadStaffMembers(1); window.scrollTo(0, 0); };
+            container.appendChild(firstBtn);
+
+            if (startPage > 2) {
+                const ellipsis = document.createElement('span');
+                ellipsis.className = 'px-3 py-2 text-gray-500';
+                ellipsis.textContent = '...';
+                container.appendChild(ellipsis);
+            }
+        }
+
+        for (let i = startPage; i <= endPage; i++) {
+            const pageBtn = document.createElement('button');
+            pageBtn.className = `px-3 py-2 rounded-lg transition-colors ${i === currentPage ? 'bg-blue-600 text-white' : 'border border-gray-300 text-gray-700 hover:bg-gray-100'}`;
+            pageBtn.textContent = i;
+            pageBtn.onclick = () => { loadStaffMembers(i); window.scrollTo(0, 0); };
+            container.appendChild(pageBtn);
+        }
+
+        if (endPage < totalPages) {
+            if (endPage < totalPages - 1) {
+                const ellipsis = document.createElement('span');
+                ellipsis.className = 'px-3 py-2 text-gray-500';
+                ellipsis.textContent = '...';
+                container.appendChild(ellipsis);
+            }
+
+            const lastBtn = document.createElement('button');
+            lastBtn.className = 'px-3 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 transition-colors';
+            lastBtn.textContent = totalPages;
+            lastBtn.onclick = () => { loadStaffMembers(totalPages); window.scrollTo(0, 0); };
+            container.appendChild(lastBtn);
+        }
+
+        // Next button
+        const nextBtn = document.createElement('button');
+        nextBtn.className = `px-3 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 transition-colors ${currentPage === totalPages ? 'opacity-50 cursor-not-allowed' : ''}`;
+        nextBtn.innerHTML = 'Next <i class="bi bi-chevron-right"></i>';
+        nextBtn.disabled = currentPage === totalPages;
+        nextBtn.onclick = () => {
+            if (currentPage < totalPages) {
+                loadStaffMembers(currentPage + 1);
+                window.scrollTo(0, 0);
+            }
+        };
+        container.appendChild(nextBtn);
+    }
+
+    function updateStats() {
+        const active = allStaff.filter(s => s.is_active).length;
+        const inactive = allStaff.filter(s => !s.is_active).length;
+        
+        document.getElementById('totalStaff').textContent = allStaff.length;
+        document.getElementById('activeStaff').textContent = active;
+        document.getElementById('inactiveStaff').textContent = inactive;
+    }
+
+    function openCreateStaffModal() {
+        currentStaffId = null;
+        document.getElementById('modalTitle').textContent = 'Add Staff Member';
+        document.getElementById('staffForm').reset();
+        document.getElementById('staffModal').classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeStaffModal() {
+        document.getElementById('staffModal').classList.add('hidden');
+        document.body.style.overflow = 'auto';
+    }
+
+    function closeDetailsModal() {
+        document.getElementById('staffDetailsModal').classList.add('hidden');
+        document.body.style.overflow = 'auto';
+    }
+
+    async function viewStaffDetails(staffId) {
+        try {
+            const token = localStorage.getItem('access_token');
+            const response = await fetch(`/api/staff/${staffId}/`, {
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+            const staff = await response.json();
+            
+            if (response.ok) {
+                currentStaffId = staffId;
+                document.getElementById('staffDetailsContent').innerHTML = `
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <p class="text-xs font-semibold text-gray-600 uppercase">First Name</p>
+                            <p class="text-sm font-bold text-gray-900">${staff.first_name}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-gray-600 uppercase">Last Name</p>
+                            <p class="text-sm font-bold text-gray-900">${staff.last_name}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-gray-600 uppercase">Email</p>
+                            <p class="text-sm font-bold text-gray-900">${staff.email}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-gray-600 uppercase">Role</p>
+                            <p class="text-sm font-bold text-gray-900">${staff.role}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-gray-600 uppercase">Status</p>
+                            <p class="text-sm font-bold ${staff.is_active ? 'text-green-600' : 'text-red-600'}">
+                                ${staff.is_active ? 'Active' : 'Inactive'}
+                            </p>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-gray-600 uppercase">Joined</p>
+                            <p class="text-sm font-bold text-gray-900">${new Date(staff.date_joined).toLocaleDateString()}</p>
+                        </div>
+                    </div>
+                `;
+                
+                document.getElementById('editStaffBtn').onclick = () => editStaff(staffId);
+                document.getElementById('deactivateStaffBtn').onclick = () => deactivateStaff(staffId);
+                document.getElementById('staffDetailsModal').classList.remove('hidden');
+                document.body.style.overflow = 'hidden';
+            }
+        } catch (error) {
+            console.error('Error loading staff details:', error);
+            alert('Failed to load staff details');
+        }
+    }
+
+    function editStaff(staffId) {
+        closeDetailsModal();
+        alert('Edit functionality coming soon');
+    }
+
+    async function deactivateStaff(staffId) {
+        if (!confirm('Are you sure you want to deactivate this staff member?')) return;
+        
+        try {
+            const token = localStorage.getItem('access_token');
+            const response = await fetch(`/api/staff/${staffId}/deactivate/`, { 
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+            if (response.ok) {
+                closeDetailsModal();
+                loadStaffMembers();
+                alert('Staff member deactivated successfully');
+            } else {
+                alert('Failed to deactivate staff member');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Error deactivating staff member');
+        }
+    }
+
+    // Event listeners
+    document.getElementById('staffSearch')?.addEventListener('keyup', () => {
+        currentPage = 1;
+        if (allStaff.length > 0) {
+            displayStaff(allStaff);
+            const filtered = allStaff.filter(s => {
+                const search = (document.getElementById('staffSearch').value || '').toLowerCase();
+                return `${s.first_name} ${s.last_name}`.toLowerCase().includes(search) || s.email.toLowerCase().includes(search);
+            });
+            displayPagination(filtered.length);
+        }
+    });
+
+    document.getElementById('roleFilter')?.addEventListener('change', () => {
+        currentPage = 1;
+        loadStaffMembers();
+    });
+
+    document.getElementById('statusFilter')?.addEventListener('change', () => {
+        currentPage = 1;
+        loadStaffMembers();
+    });
+
+    document.getElementById('staffForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        alert('Staff creation coming soon');
+        closeStaffModal();
+    });
+
+    // Load on page load
+    document.addEventListener('DOMContentLoaded', () => {
+        loadStaffMembers();
+    });
+</script>
+{% endblock %}

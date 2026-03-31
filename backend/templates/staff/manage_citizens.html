@@ -1,0 +1,603 @@
+{% extends "staff/base.html" %}
+{% load static %}
+
+{% block title %}Manage Citizens - Staff{% endblock %}
+
+{% block content %}
+<div class="bg-gradient-to-br from-slate-50 via-blue-50 to-purple-50 rounded-lg">
+    <!-- Main Container -->
+    <div class="px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Header Section -->
+        <div class="mb-8 animate-slide-down">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <h1 class="text-4xl font-bold gradient-text mb-2">Manage Citizens</h1>
+                    <p class="text-gray-600 text-lg">View and update citizen account information</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <!-- Total Citizens Card -->
+            <div class="card-modern card-hover group p-6 relative overflow-hidden">
+                <div class="absolute top-4 right-4 w-24 h-24 opacity-10 text-blue-500 text-6xl group-hover:opacity-20 transition-opacity flex items-center justify-center">
+                    <i class="bi bi-people"></i>
+                </div>
+                <div class="relative z-10">
+                    <div class="mb-4">
+                        <span class="text-gray-600 text-sm font-medium">Total Citizens</span>
+                    </div>
+                    <h2 id="totalCitizens" class="text-3xl font-bold text-gray-900 mb-2">0</h2>
+                    <p class="text-sm text-gray-500">Active members</p>
+                </div>
+            </div>
+
+            <!-- Verified Count Card -->
+            <div class="card-modern card-hover group p-6 relative overflow-hidden">
+                <div class="absolute top-4 right-4 w-24 h-24 opacity-10 text-yellow-500 text-6xl group-hover:opacity-20 transition-opacity flex items-center justify-center">
+                    <i class="bi bi-check-circle"></i>
+                </div>
+                <div class="relative z-10">
+                    <div class="mb-4">
+                        <span class="text-gray-600 text-sm font-medium">Verified</span>
+                    </div>
+                    <h2 id="verifiedCount" class="text-3xl font-bold text-gray-900 mb-2">0</h2>
+                    <p class="text-sm text-gray-500">Approved members</p>
+                </div>
+            </div>
+
+            <!-- Pending Verification Card -->
+            <div class="card-modern card-hover group p-6 relative overflow-hidden">
+                <div class="absolute top-4 right-4 w-24 h-24 opacity-10 text-purple-500 text-6xl group-hover:opacity-20 transition-opacity flex items-center justify-center">
+                    <i class="bi bi-hourglass-split"></i>
+                </div>
+                <div class="relative z-10">
+                    <div class="mb-4">
+                        <span class="text-gray-600 text-sm font-medium">Pending</span>
+                    </div>
+                    <h2 id="pendingCount" class="text-3xl font-bold text-gray-900 mb-2">0</h2>
+                    <p class="text-sm text-gray-500">Awaiting review</p>
+                </div>
+            </div>
+
+            <!-- Active Count Card -->
+            <div class="card-modern card-hover group p-6 relative overflow-hidden">
+                <div class="absolute top-4 right-4 w-24 h-24 opacity-10 text-pink-500 text-6xl group-hover:opacity-20 transition-opacity flex items-center justify-center">
+                    <i class="bi bi-activity"></i>
+                </div>
+                <div class="relative z-10">
+                    <div class="mb-4">
+                        <span class="text-gray-600 text-sm font-medium">Active</span>
+                    </div>
+                    <h2 id="activeCount" class="text-3xl font-bold text-gray-900 mb-2">0</h2>
+                    <p class="text-sm text-gray-500">Active members</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="card-modern p-6 mb-6">
+            <div class="flex items-center gap-2 mb-4">
+                <i class="bi bi-funnel text-blue-600"></i>
+                <h3 class="font-semibold text-gray-900">Filters & Search</h3>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Verification Status</label>
+                    <select id="verificationFilter" class="w-full px-4 py-2 rounded-xl border border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all bg-white/50">
+                        <option value="">All</option>
+                        <option value="VERIFIED">Verified</option>
+                        <option value="PENDING">Pending</option>
+                        <option value="REJECTED">Rejected</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                    <select id="statusFilter" class="w-full px-4 py-2 rounded-lg border border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all bg-white">
+                        <option value="">All</option>
+                        <option value="true">Active</option>
+                        <option value="false">Inactive</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Search</label>
+                    <input type="text" id="searchInput" placeholder="Name or email..." class="w-full px-4 py-2 rounded-lg border border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all bg-white">
+                </div>
+                <div class="flex items-end">
+                    <button onclick="loadCitizens()" class="w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-all hover:shadow-md">
+                        <i class="bi bi-search mr-2"></i> Search
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    <!-- Citizens List -->
+    <div id="citizensContainer" class="space-y-4">
+        <div class="text-center py-12">
+            <div class="w-20 h-20 bg-gradient-to-br from-green-100 to-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg">
+                <i class="bi bi-people text-4xl text-green-600"></i>
+            </div>
+            <p class="text-gray-600">Loading citizens...</p>
+            <p id="debugInfo" class="text-xs text-gray-400 mt-4">Check browser console for details</p>
+        </div>
+    </div>
+
+        <!-- Pagination -->
+        <div class="mt-8 flex justify-center items-center gap-2">
+            <nav id="paginationContainer" class="flex items-center gap-1" aria-label="Pagination">
+                <!-- Dynamic pagination buttons -->
+            </nav>
+        </div>
+    </div>
+</div>
+
+<!-- View Citizen Modal -->
+<div id="viewCitizenModal" class="fixed z-50 hidden inset-0 p-4 bg-black/50 backdrop-blur-sm overflow-y-auto">
+    <div class="flex items-center justify-center min-h-full">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl p-8 border border-gray-100">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-2xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">Citizen Information</h2>
+                <button onclick="closeModal('viewCitizenModal')" class="text-gray-500 hover:text-gray-700 text-2xl">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <div id="citizenDetails" class="space-y-4 mb-6">
+                <!-- Dynamic content -->
+            </div>
+            <div class="flex gap-3 justify-end pt-6 border-t border-gray-100">
+                <button onclick="closeModal('viewCitizenModal')" class="px-6 py-2 bg-gray-100 hover:bg-gray-200 text-gray-900 rounded-lg font-medium transition-colors">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const API_URL = '/api';  // Or use API_BASE_URL if available
+const accessToken = localStorage.getItem('access_token');
+let allCitizens = [];
+let currentPage = 1;  // Ensure this is always a number
+const itemsPerPage = 5;
+
+async function loadCitizens(page = 1) {
+    try {
+        const verification = document.getElementById('verificationFilter').value;
+        const status = document.getElementById('statusFilter').value;
+        const search = document.getElementById('searchInput').value;
+        
+        let url = `${API_URL}/users/?role=CITIZEN&page_size=100`;
+        if (verification) url += `&verification_status=${verification}`;
+        if (status) url += `&is_active=${status}`;
+        if (search) url += `&search=${encodeURIComponent(search)}`;
+
+        const debugMsg = `Fetching from: ${url}`;
+        console.log(debugMsg);
+        if (document.getElementById('debugInfo')) {
+            document.getElementById('debugInfo').textContent = debugMsg;
+        }
+
+        const response = await fetch(url, {
+            headers: { 'Authorization': `Bearer ${accessToken}` }
+        });
+
+        console.log('Response status:', response.status);
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            console.error('API Error:', errorData);
+            throw new Error(`API Error: ${response.status}`);
+        }
+
+        const data = await response.json();
+        console.log('Data received:', data);
+        
+        allCitizens = data.results || data;
+        console.log('All citizens loaded:', allCitizens.length);
+        
+        if (document.getElementById('debugInfo')) {
+            document.getElementById('debugInfo').textContent = `Loaded ${allCitizens.length} citizens`;
+        }
+        
+        currentPage = parseInt(page) || 1;  // Ensure it's a number
+        console.log('Current page set to:', currentPage, 'type:', typeof currentPage);
+        updateStats();
+        displayCitizens(allCitizens);
+        displayPagination(allCitizens.length);
+    } catch (error) {
+        console.error('Error loading citizens:', error);
+        const errorMsg = `Failed to load citizens: ${error.message}`;
+        if (document.getElementById('debugInfo')) {
+            document.getElementById('debugInfo').textContent = errorMsg;
+        }
+        document.getElementById('citizensContainer').innerHTML = `<p class="text-red-600">${errorMsg}</p>`;
+    }
+}
+
+function displayCitizens(citizens) {
+    const container = document.getElementById('citizensContainer');
+    if (!container) {
+        console.error('Citizens container not found');
+        return;
+    }
+    
+    if (!citizens || !Array.isArray(citizens)) {
+        console.error('Citizens data is not an array:', citizens);
+        container.innerHTML = '<p class="text-red-600">Error: Invalid citizens data</p>';
+        return;
+    }
+    
+    console.log('displayCitizens called with', citizens.length, 'citizens');
+    
+    const search = (document.getElementById('searchInput').value || '').toLowerCase();
+    console.log('Search filter:', search || 'none');
+    
+    let filtered = citizens.filter(c => {
+        const firstName = (c.first_name || '').toLowerCase();
+        const lastName = (c.last_name || '').toLowerCase();
+        const email = (c.email || '').toLowerCase();
+        return firstName.includes(search) || lastName.includes(search) || email.includes(search);
+    });
+    
+    console.log('Filtered results:', filtered.length);
+
+    if (filtered.length === 0) {
+        container.innerHTML = `
+            <div class="text-center py-12">
+                <div class="w-20 h-20 bg-gradient-to-br from-gray-100 to-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="bi bi-inbox text-4xl text-gray-400"></i>
+                </div>
+                <p class="text-gray-600">No citizens found</p>
+            </div>
+        `;
+        return;
+    }
+
+    // Paginate the filtered results
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = startIndex + itemsPerPage;
+    const paginatedCitizens = filtered.slice(startIndex, endIndex);
+    
+    console.log('Pagination - startIndex:', startIndex, 'endIndex:', endIndex, 'paginatedCitizens.length:', paginatedCitizens.length);
+    console.log('paginatedCitizens:', paginatedCitizens);
+
+    const verificationConfig = {
+        'VERIFIED': { badge: 'bg-green-100 text-green-700', icon: 'bi-check-circle text-green-600' },
+        'PENDING': { badge: 'bg-yellow-100 text-yellow-700', icon: 'bi-clock text-yellow-600' },
+        'REJECTED': { badge: 'bg-red-100 text-red-700', icon: 'bi-x-circle text-red-600' }
+    };
+
+    let html = '';
+    paginatedCitizens.forEach((c, index) => {
+        console.log('Processing citizen', index, ':', c.first_name, c.last_name);
+        const verConfig = verificationConfig[c.verification_status] || verificationConfig['PENDING'];
+        const joinDate = new Date(c.date_joined).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+        
+        html += `
+        <div class="group relative overflow-hidden rounded-2xl transition-all duration-300">
+            <div class="absolute inset-0 bg-gradient-to-br from-green-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+            <div class="relative bg-white border border-gray-200 rounded-2xl p-6 shadow-sm hover:shadow-lg transition-all duration-300 transform group-hover:-translate-y-1">
+                <!-- Header with Status Badges -->
+                <div class="flex justify-between items-start mb-4">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-3 mb-2">
+                            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-green-500 to-emerald-500 flex items-center justify-center shadow-lg">
+                                <i class="bi bi-person-fill text-white text-lg"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-bold text-gray-900">${c.first_name} ${c.last_name}</h3>
+                                <p class="text-xs text-gray-600">
+                                    <i class="bi bi-envelope"></i> ${c.email}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex gap-2 flex-wrap justify-end">
+                        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold ${verConfig.badge}">
+                            <i class="bi ${verConfig.icon}"></i> ${c.verification_status}
+                        </span>
+                        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold ${c.is_active ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-700'}">
+                            <i class="bi ${c.is_active ? 'bi-dot text-blue-600' : 'bi-dash-circle text-gray-600'}"></i> ${c.is_active ? 'Active' : 'Inactive'}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Details Grid -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4 pb-4 border-b border-gray-100">
+                    <div class="bg-gradient-to-br from-pink-50 to-pink-25 rounded-lg p-3">
+                        <p class="text-xs font-semibold text-gray-600 uppercase mb-1">Phone</p>
+                        <p class="text-sm font-bold text-gray-900">${c.phone_number || 'N/A'}</p>
+                    </div>
+                    <div class="bg-gradient-to-br from-blue-50 to-blue-25 rounded-lg p-3">
+                        <p class="text-xs font-semibold text-gray-600 uppercase mb-1">Points Balance</p>
+                        <p class="text-2xl font-bold text-blue-600">${c.points_balance}</p>
+                    </div>
+                    <div class="bg-gradient-to-br from-purple-50 to-purple-25 rounded-lg p-3">
+                        <p class="text-xs font-semibold text-gray-600 uppercase mb-1">Joined</p>
+                        <p class="text-sm font-bold text-purple-600">${joinDate}</p>
+                    </div>
+                    <div class="bg-gradient-to-br from-green-50 to-green-25 rounded-lg p-3">
+                        <p class="text-xs font-semibold text-gray-600 uppercase mb-1">Address</p>
+                        <p class="text-xs font-bold text-gray-900 truncate">${c.address ? c.address.substring(0, 25) + '...' : 'N/A'}</p>
+                    </div>
+                </div>
+
+                <!-- Action Button -->
+                <button onclick="viewCitizen(${c.id})" class="w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-all hover:shadow-md flex items-center justify-center gap-2">
+                    <i class="bi bi-eye"></i> View Full Profile
+                </button>
+            </div>
+        </div>
+        `;
+    });
+
+    container.innerHTML = html;
+    console.log('Set container HTML, total HTML length:', html.length);
+
+    // Update pagination info - display it after the citizens list
+    if (filtered.length > 0) {
+        const paginationInfo = document.createElement('div');
+        paginationInfo.className = 'text-center text-sm text-gray-600 mt-4 pagination-info';
+        const displayStart = startIndex + 1;
+        const displayEnd = Math.min(endIndex, filtered.length);
+        paginationInfo.textContent = `Showing ${displayStart}-${displayEnd} of ${filtered.length}`;
+        
+        // Remove old pagination info if exists
+        const oldInfo = container.parentNode.querySelector('.pagination-info');
+        if (oldInfo) oldInfo.remove();
+        
+        container.parentNode.insertBefore(paginationInfo, container.nextSibling);
+    }
+}
+
+function displayPagination(totalItems) {
+    const totalPages = Math.ceil(totalItems / itemsPerPage);
+    const paginationContainer = document.getElementById('paginationContainer');
+    paginationContainer.innerHTML = '';
+
+    if (totalPages <= 1) return;
+
+    // Previous button
+    const prevBtn = document.createElement('button');
+    prevBtn.className = `px-3 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 transition-colors ${currentPage === 1 ? 'opacity-50 cursor-not-allowed' : ''}`;
+    prevBtn.innerHTML = '<i class="bi bi-chevron-left"></i> Previous';
+    prevBtn.disabled = currentPage === 1;
+    prevBtn.onclick = () => {
+        if (currentPage > 1) {
+            loadCitizens(currentPage - 1);
+            window.scrollTo(0, 0);
+        }
+    };
+    paginationContainer.appendChild(prevBtn);
+
+    // Page numbers
+    let startPage = Math.max(1, currentPage - 2);
+    let endPage = Math.min(totalPages, currentPage + 2);
+
+    if (startPage > 1) {
+        const firstBtn = document.createElement('button');
+        firstBtn.className = 'px-3 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 transition-colors';
+        firstBtn.textContent = '1';
+        firstBtn.onclick = () => {
+            loadCitizens(1);
+            window.scrollTo(0, 0);
+        };
+        paginationContainer.appendChild(firstBtn);
+
+        if (startPage > 2) {
+            const ellipsis = document.createElement('span');
+            ellipsis.className = 'px-3 py-2 text-gray-600';
+            ellipsis.textContent = '...';
+            paginationContainer.appendChild(ellipsis);
+        }
+    }
+
+    for (let i = startPage; i <= endPage; i++) {
+        const btn = document.createElement('button');
+        btn.className = `px-3 py-2 rounded-lg border transition-colors ${
+            i === currentPage 
+                ? 'bg-blue-600 text-white border-blue-600 shadow-lg shadow-blue-500/30' 
+                : 'border-gray-300 text-gray-700 hover:bg-gray-100'
+        }`;
+        btn.textContent = i;
+        btn.onclick = () => {
+            loadCitizens(i);
+            window.scrollTo(0, 0);
+        };
+        paginationContainer.appendChild(btn);
+    }
+
+    if (endPage < totalPages) {
+        if (endPage < totalPages - 1) {
+            const ellipsis = document.createElement('span');
+            ellipsis.className = 'px-3 py-2 text-gray-600';
+            ellipsis.textContent = '...';
+            paginationContainer.appendChild(ellipsis);
+        }
+
+        const lastBtn = document.createElement('button');
+        lastBtn.className = 'px-3 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 transition-colors';
+        lastBtn.textContent = totalPages;
+        lastBtn.onclick = () => {
+            loadCitizens(totalPages);
+            window.scrollTo(0, 0);
+        };
+        paginationContainer.appendChild(lastBtn);
+    }
+
+    // Next button
+    const nextBtn = document.createElement('button');
+    nextBtn.className = `px-3 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 transition-colors ${currentPage === totalPages ? 'opacity-50 cursor-not-allowed' : ''}`;
+    nextBtn.innerHTML = 'Next <i class="bi bi-chevron-right"></i>';
+    nextBtn.disabled = currentPage === totalPages;
+    nextBtn.onclick = () => {
+        if (currentPage < totalPages) {
+            loadCitizens(currentPage + 1);
+            window.scrollTo(0, 0);
+        }
+    };
+    paginationContainer.appendChild(nextBtn);
+}
+
+function updateStats() {
+    if (!allCitizens || !Array.isArray(allCitizens)) {
+        console.log('No citizens data to update stats');
+        return;
+    }
+    
+    const totalCitizens = allCitizens.length;
+    const verifiedCitizens = allCitizens.filter(c => c.verification_status === 'VERIFIED').length;
+    const pendingCitizens = allCitizens.filter(c => c.verification_status === 'PENDING').length;
+    const activeCitizens = allCitizens.filter(c => c.is_active === true).length;
+    
+    console.log('Updating stats - Total:', totalCitizens, 'Verified:', verifiedCitizens, 'Pending:', pendingCitizens, 'Active:', activeCitizens);
+    
+    // Update the stat cards
+    const totalElement = document.getElementById('totalCitizens');
+    const verifiedElement = document.getElementById('verifiedCount');
+    const pendingElement = document.getElementById('pendingCount');
+    const activeElement = document.getElementById('activeCount');
+    
+    if (totalElement) totalElement.textContent = totalCitizens;
+    if (verifiedElement) verifiedElement.textContent = verifiedCitizens;
+    if (pendingElement) pendingElement.textContent = pendingCitizens;
+    if (activeElement) activeElement.textContent = activeCitizens;
+}
+
+async function viewCitizen(id) {
+    try {
+        const response = await fetch(`${API_URL}/users/${id}/`, {
+            headers: { 'Authorization': `Bearer ${accessToken}` }
+        });
+        
+        if (!response.ok) throw new Error('Failed to load citizen details');
+        
+        const citizen = await response.json();
+        const joinDate = new Date(citizen.date_joined).toLocaleDateString('en-US', { 
+            year: 'numeric', month: 'long', day: 'numeric' 
+        });
+
+        document.getElementById('citizenDetails').innerHTML = `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Personal Information -->
+                <div class="bg-gradient-to-br from-blue-50 to-blue-25 rounded-xl p-4 border border-blue-100">
+                    <h4 class="font-bold text-blue-900 mb-4 flex items-center gap-2">
+                        <i class="bi bi-person-card text-blue-600"></i> Personal Information
+                    </h4>
+                    <div class="space-y-3">
+                        <div>
+                            <p class="text-xs font-semibold text-gray-600 uppercase">Full Name</p>
+                            <p class="text-sm font-bold text-gray-900">${citizen.first_name} ${citizen.last_name}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-gray-600 uppercase">Email</p>
+                            <p class="text-sm font-bold text-gray-900">${citizen.email}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-gray-600 uppercase">Phone</p>
+                            <p class="text-sm font-bold text-gray-900">${citizen.phone_number || 'N/A'}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-gray-600 uppercase">Age</p>
+                            <p class="text-sm font-bold text-gray-900">${citizen.age || 'N/A'}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Account Status -->
+                <div class="bg-gradient-to-br from-purple-50 to-purple-25 rounded-xl p-4 border border-purple-100">
+                    <h4 class="font-bold text-purple-900 mb-4 flex items-center gap-2">
+                        <i class="bi bi-shield-check text-purple-600"></i> Account Status
+                    </h4>
+                    <div class="space-y-3">
+                        <div>
+                            <p class="text-xs font-semibold text-gray-600 uppercase">Verification Status</p>
+                            <p class="inline-flex items-center gap-2">
+                                <span class="px-3 py-1 rounded-lg text-xs font-bold 
+                                    ${citizen.verification_status === 'VERIFIED' ? 'bg-green-100 text-green-700' : 
+                                      citizen.verification_status === 'PENDING' ? 'bg-yellow-100 text-yellow-700' : 
+                                      'bg-red-100 text-red-700'}">
+                                    ${citizen.verification_status}
+                                </span>
+                            </p>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-gray-600 uppercase">Account Status</p>
+                            <p class="text-sm font-bold ${citizen.is_active ? 'text-green-600' : 'text-red-600'}">
+                                <i class="bi ${citizen.is_active ? 'bi-check-circle' : 'bi-x-circle'}"></i> 
+                                ${citizen.is_active ? 'Active' : 'Inactive'}
+                            </p>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-gray-600 uppercase">Member Since</p>
+                            <p class="text-sm font-bold text-gray-900">${joinDate}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Points & Rewards -->
+                <div class="bg-gradient-to-br from-green-50 to-green-25 rounded-xl p-4 border border-green-100">
+                    <h4 class="font-bold text-green-900 mb-4 flex items-center gap-2">
+                        <i class="bi bi-gift text-green-600"></i> Points & Rewards
+                    </h4>
+                    <div class="space-y-3">
+                        <div>
+                            <p class="text-xs font-semibold text-gray-600 uppercase">Current Points Balance</p>
+                            <p class="text-3xl font-bold text-green-600">${citizen.points_balance}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Address -->
+                <div class="bg-gradient-to-br from-amber-50 to-amber-25 rounded-xl p-4 border border-amber-100">
+                    <h4 class="font-bold text-amber-900 mb-4 flex items-center gap-2">
+                        <i class="bi bi-geo-alt text-amber-600"></i> Address
+                    </h4>
+                    <div>
+                        <p class="text-xs font-semibold text-gray-600 uppercase mb-1">Full Address</p>
+                        <p class="text-sm font-bold text-gray-900">${citizen.address || 'Not provided'}</p>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        document.getElementById('viewCitizenModal').classList.remove('hidden');
+    } catch (error) {
+        console.error('Error:', error);
+        alert('Failed to load citizen details');
+    }
+}
+
+function editCitizen(id) {
+    alert('Edit functionality coming soon');
+}
+
+function closeModal(modalId) {
+    document.getElementById(modalId).classList.add('hidden');
+}
+
+// Event listeners
+document.getElementById('verificationFilter').addEventListener('change', () => {
+    currentPage = 1;
+    loadCitizens();
+});
+document.getElementById('statusFilter').addEventListener('change', () => {
+    currentPage = 1;
+    loadCitizens();
+});
+document.getElementById('searchInput').addEventListener('keyup', () => {
+    currentPage = 1;
+    if (allCitizens.length > 0) {
+        displayCitizens(allCitizens);
+        const filtered = allCitizens.filter(c => 
+            c.first_name.toLowerCase().includes(document.getElementById('searchInput').value.toLowerCase()) || 
+            c.email.toLowerCase().includes(document.getElementById('searchInput').value.toLowerCase())
+        );
+        displayPagination(filtered.length);
+    }
+});
+
+document.addEventListener('DOMContentLoaded', loadCitizens);
+</script>
+{% endblock %}

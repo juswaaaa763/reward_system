@@ -1,0 +1,737 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Analytics & Reports - Admin{% endblock %}
+
+{% block content %}
+<div class="p-6 md:p-8">
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900">Analytics & Reports</h1>
+            <p class="text-slate-500 mt-1">Comprehensive system insights and performance metrics</p>
+        </div>
+        <div class="flex gap-3">
+            <button onclick="exportData('pdf')" class="px-4 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl font-bold shadow-sm transition-all flex items-center gap-2">
+                <i class="bi bi-file-pdf text-red-500"></i> Export PDF
+            </button>
+            <button onclick="exportData('csv')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold shadow-lg shadow-emerald-200 transition-all flex items-center gap-2">
+                <i class="bi bi-file-spreadsheet"></i> Export CSV
+            </button>
+        </div>
+    </div>
+
+    <!-- Date Range Filter -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 mb-8">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-end">
+            <div>
+                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Start Date</label>
+                <input type="date" id="startDate" class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all text-slate-700">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">End Date</label>
+                <input type="date" id="endDate" class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all text-slate-700">
+            </div>
+            <div>
+                <button onclick="loadAnalytics()" class="w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold shadow-lg shadow-blue-200 transition-all flex items-center justify-center gap-2">
+                    <i class="bi bi-funnel-fill"></i> Apply Filter
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="analyticsLoading" class="hidden py-12 text-center">
+        <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-blue-500 border-t-transparent"></div>
+        <p class="mt-2 text-slate-500 font-medium">Loading analytics data...</p>
+    </div>
+
+    <div id="analyticsContent" class="hidden space-y-8">
+        <!-- Overview Stats -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6" id="overviewStats">
+            <!-- Stats cards will be loaded here -->
+        </div>
+
+        <!-- Charts Row 1 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Event Trends -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-4 border-b border-slate-100 bg-slate-50/50">
+                    <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                        <i class="bi bi-calendar-event text-blue-600"></i> Event Participation Trends
+                    </h3>
+                </div>
+                <div class="p-6 h-[350px]">
+                    <canvas id="eventTrendsChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Attendance Trends -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-4 border-b border-slate-100 bg-slate-50/50">
+                    <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                        <i class="bi bi-people text-emerald-600"></i> Attendance & Points Trends
+                    </h3>
+                </div>
+                <div class="p-6 h-[350px]">
+                    <canvas id="attendanceTrendsChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row 2 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Redemption Stats -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-4 border-b border-slate-100 bg-slate-50/50">
+                    <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                        <i class="bi bi-receipt text-amber-500"></i> Redemption Statistics
+                    </h3>
+                </div>
+                <div class="p-6 h-[350px]">
+                    <canvas id="redemptionStatsChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Citizen Engagement -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-4 border-b border-slate-100 bg-slate-50/50">
+                    <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                        <i class="bi bi-graph-up text-indigo-500"></i> Citizen Engagement
+                    </h3>
+                </div>
+                <div class="p-6 h-[350px]">
+                    <canvas id="engagementChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Points Analysis -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="p-4 border-b border-slate-100 bg-slate-50/50">
+                <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                    <i class="bi bi-star-fill text-amber-400"></i> Points Distribution Analysis
+                </h3>
+            </div>
+            <div class="p-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="p-4 bg-blue-50 rounded-xl border border-blue-100 text-center">
+                        <h3 class="text-2xl font-bold text-blue-700 mb-1" id="pointsDistributed">0</h3>
+                        <small class="text-blue-600 font-medium uppercase tracking-wide text-xs">Total Points Distributed</small>
+                    </div>
+                    <div class="p-4 bg-emerald-50 rounded-xl border border-emerald-100 text-center">
+                        <h3 class="text-2xl font-bold text-emerald-700 mb-1" id="pointsRedeemed">0</h3>
+                        <small class="text-emerald-600 font-medium uppercase tracking-wide text-xs">Points Redeemed</small>
+                    </div>
+                    <div class="p-4 bg-amber-50 rounded-xl border border-amber-100 text-center">
+                        <h3 class="text-2xl font-bold text-amber-700 mb-1" id="pointsCirculation">0</h3>
+                        <small class="text-amber-600 font-medium uppercase tracking-wide text-xs">Points in Circulation</small>
+                    </div>
+                </div>
+                <div class="h-[100px] flex justify-center">
+                    <canvas id="pointsAnalysisChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tables Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Top Events -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-4 border-b border-slate-100 bg-slate-50/50">
+                    <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                        <i class="bi bi-trophy-fill text-amber-500"></i> Top Events by Attendance
+                    </h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left">
+                        <thead class="bg-slate-50 text-slate-500 font-bold uppercase text-xs">
+                            <tr>
+                                <th class="px-6 py-3">Event</th>
+                                <th class="px-6 py-3">Date</th>
+                                <th class="px-6 py-3">Attendees</th>
+                                <th class="px-6 py-3">Points</th>
+                            </tr>
+                        </thead>
+                        <tbody id="topEventsTable" class="divide-y divide-slate-100">
+                            <tr><td colspan="4" class="px-6 py-4 text-center text-slate-400">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Popular Items -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-4 border-b border-slate-100 bg-slate-50/50">
+                    <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                        <i class="bi bi-gift-fill text-pink-500"></i> Most Popular Items
+                    </h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left">
+                        <thead class="bg-slate-50 text-slate-500 font-bold uppercase text-xs">
+                            <tr>
+                                <th class="px-6 py-3">Item</th>
+                                <th class="px-6 py-3">Category</th>
+                                <th class="px-6 py-3">Redeemed</th>
+                                <th class="px-6 py-3">Points</th>
+                            </tr>
+                        </thead>
+                        <tbody id="popularItemsTable" class="divide-y divide-slate-100">
+                            <tr><td colspan="4" class="px-6 py-4 text-center text-slate-400">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top Citizens -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="p-4 border-b border-slate-100 bg-slate-50/50">
+                <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                    <i class="bi bi-people-fill text-blue-600"></i> Top Contributing Citizens
+                </h3>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                    <thead class="bg-slate-50 text-slate-500 font-bold uppercase text-xs">
+                        <tr>
+                            <th class="px-6 py-3">#</th>
+                            <th class="px-6 py-3">Name</th>
+                            <th class="px-6 py-3">Email</th>
+                            <th class="px-6 py-3">Events Attended</th>
+                            <th class="px-6 py-3">Points Earned</th>
+                            <th class="px-6 py-3">Current Balance</th>
+                        </tr>
+                    </thead>
+                    <tbody id="topCitizensTable" class="divide-y divide-slate-100">
+                        <tr><td colspan="6" class="px-6 py-4 text-center text-slate-400">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="p-4 border-b border-slate-100 bg-slate-50/50">
+                <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                    <i class="bi bi-clock-history text-slate-500"></i> Recent Activity (Last 30 Days)
+                </h3>
+            </div>
+            <div class="p-6">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6" id="recentActivity">
+                    <!-- Activity stats will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Include Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<script>
+const API_URL = '/api';
+let analyticsData = null;
+let charts = {};
+
+function formatErrorMessage(data) {
+    if (!data) return 'An unknown error occurred';
+    if (typeof data === 'string') return data;
+    if (Array.isArray(data)) return data.join(', ');
+    if (typeof data === 'object') {
+        // Check for specific error fields
+        if (data.detail) return data.detail;
+        if (data.error) return data.error;
+        if (data.message) return data.message;
+        
+        // Combine all field errors
+        return Object.entries(data)
+            .map(([key, value]) => {
+                const formattedKey = key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, ' ');
+                const formattedValue = Array.isArray(value) ? value.join(', ') : value;
+                return `${formattedKey}: ${formattedValue}`;
+            })
+            .join('\n');
+    }
+    return JSON.stringify(data);
+}
+
+// Initialize date inputs to default range (last 6 months)
+document.addEventListener('DOMContentLoaded', function() {
+    const today = new Date();
+    const sixMonthsAgo = new Date(today.getFullYear(), today.getMonth() - 6, today.getDate());
+
+    document.getElementById('endDate').valueAsDate = today;
+    document.getElementById('startDate').valueAsDate = sixMonthsAgo;
+
+    loadAnalytics();
+});
+
+// Load analytics data
+async function loadAnalytics() {
+    const startDate = document.getElementById('startDate').value;
+    const endDate = document.getElementById('endDate').value;
+
+    document.getElementById('analyticsLoading').classList.remove('hidden');
+    document.getElementById('analyticsContent').classList.add('hidden');
+
+    try {
+        const accessToken = localStorage.getItem('access_token');
+        let url = `${API_URL}/analytics/reports/dashboard/`;
+
+        if (startDate && endDate) {
+            url += `?start_date=${startDate}&end_date=${endDate}`;
+        }
+
+        const response = await fetch(url, {
+            headers: {
+                'Authorization': `Bearer ${accessToken}`
+            }
+        });
+
+        if (response.ok) {
+            analyticsData = await response.json();
+            renderAnalytics();
+        } else {
+            let errorMessage = 'Failed to load analytics data';
+            try {
+                const data = await response.json();
+                errorMessage = formatErrorMessage(data);
+            } catch (e) {}
+            showToast(errorMessage, 'error');
+        }
+    } catch (error) {
+        console.error('Error loading analytics:', error);
+        showToast('Error loading analytics data', 'error');
+    } finally {
+        document.getElementById('analyticsLoading').classList.add('hidden');
+        document.getElementById('analyticsContent').classList.remove('hidden');
+    }
+}
+
+// Render all analytics components
+function renderAnalytics() {
+    renderOverviewStats();
+    renderEventTrendsChart();
+    renderAttendanceTrendsChart();
+    renderRedemptionStatsChart();
+    renderEngagementChart();
+    renderPointsAnalysis();
+    renderTopEventsTable();
+    renderPopularItemsTable();
+    renderTopCitizensTable();
+    renderRecentActivity();
+}
+
+// Render overview statistics cards
+function renderOverviewStats() {
+    const { overview } = analyticsData;
+    const container = document.getElementById('overviewStats');
+
+    const stats = [
+        { label: 'Total Events', value: overview.total_events, icon: 'bi-calendar-event', color: 'blue' },
+        { label: 'Verified Citizens', value: overview.verified_citizens, icon: 'bi-people', color: 'emerald' },
+        { label: 'Total Attendances', value: overview.total_attendances.toLocaleString(), icon: 'bi-check-circle', color: 'amber' },
+        { label: 'Points Distributed', value: overview.total_points_distributed.toLocaleString(), icon: 'bi-star', color: 'indigo' },
+        { label: 'Active Items', value: overview.active_items, icon: 'bi-gift', color: 'pink' },
+        { label: 'Total Redemptions', value: overview.total_redemptions, icon: 'bi-receipt', color: 'slate' },
+        { label: 'Claimed Items', value: overview.claimed_redemptions, icon: 'bi-check2-square', color: 'emerald' },
+        { label: 'Pending Pickup', value: overview.approved_redemptions, icon: 'bi-hourglass-split', color: 'blue' }
+    ];
+
+    container.innerHTML = stats.map(stat => `
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex items-center gap-4 hover:shadow-md transition-shadow">
+            <div class="w-12 h-12 rounded-full bg-${stat.color}-100 flex items-center justify-center text-${stat.color}-600 text-xl">
+                <i class="bi ${stat.icon}"></i>
+            </div>
+            <div>
+                <h3 class="text-2xl font-bold text-slate-900">${stat.value}</h3>
+                <p class="text-sm text-slate-500 font-medium">${stat.label}</p>
+            </div>
+        </div>
+    `).join('');
+}
+
+// Render event trends chart
+function renderEventTrendsChart() {
+    const { event_trends } = analyticsData;
+
+    if (charts.eventTrends) {
+        charts.eventTrends.destroy();
+    }
+
+    const ctx = document.getElementById('eventTrendsChart').getContext('2d');
+    charts.eventTrends = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: event_trends.map(d => formatMonth(d.month)),
+            datasets: [
+                {
+                    label: 'Events Created',
+                    data: event_trends.map(d => d.count),
+                    borderColor: '#3b82f6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                },
+                {
+                    label: 'Total Attendees',
+                    data: event_trends.map(d => d.total_attendees || 0),
+                    borderColor: '#10b981',
+                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'top' }
+            },
+            scales: {
+                y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+}
+
+// Render attendance trends chart
+function renderAttendanceTrendsChart() {
+    const { attendance_trends } = analyticsData;
+
+    if (charts.attendanceTrends) {
+        charts.attendanceTrends.destroy();
+    }
+
+    const ctx = document.getElementById('attendanceTrendsChart').getContext('2d');
+    charts.attendanceTrends = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: attendance_trends.map(d => formatMonth(d.month)),
+            datasets: [
+                {
+                    label: 'Attendances',
+                    data: attendance_trends.map(d => d.count),
+                    backgroundColor: '#3b82f6',
+                    borderRadius: 4,
+                    yAxisID: 'y'
+                },
+                {
+                    label: 'Points Awarded',
+                    data: attendance_trends.map(d => d.total_points),
+                    backgroundColor: '#fbbf24',
+                    borderRadius: 4,
+                    yAxisID: 'y1'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'top' }
+            },
+            scales: {
+                y: {
+                    type: 'linear',
+                    display: true,
+                    position: 'left',
+                    beginAtZero: true,
+                    grid: { color: '#f1f5f9' }
+                },
+                y1: {
+                    type: 'linear',
+                    display: true,
+                    position: 'right',
+                    beginAtZero: true,
+                    grid: { display: false }
+                },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+}
+
+// Render redemption stats chart
+function renderRedemptionStatsChart() {
+    const { redemption_stats } = analyticsData;
+
+    if (charts.redemptionStats) {
+        charts.redemptionStats.destroy();
+    }
+
+    const ctx = document.getElementById('redemptionStatsChart').getContext('2d');
+    charts.redemptionStats = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Claimed', 'Approved', 'Pending', 'Rejected', 'Cancelled'],
+            datasets: [{
+                data: [
+                    redemption_stats.claimed,
+                    redemption_stats.approved,
+                    redemption_stats.pending,
+                    redemption_stats.rejected,
+                    redemption_stats.cancelled
+                ],
+                backgroundColor: [
+                    '#10b981', // emerald-500
+                    '#3b82f6', // blue-500
+                    '#fbbf24', // amber-400
+                    '#ef4444', // red-500
+                    '#94a3b8'  // slate-400
+                ],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom' },
+                title: {
+                    display: true,
+                    text: `Success Rate: ${redemption_stats.success_rate}%`,
+                    font: { size: 14, weight: 'bold' }
+                }
+            },
+            cutout: '70%'
+        }
+    });
+}
+
+// Render engagement chart
+function renderEngagementChart() {
+    const { engagement_metrics } = analyticsData;
+
+    if (charts.engagement) {
+        charts.engagement.destroy();
+    }
+
+    const ctx = document.getElementById('engagementChart').getContext('2d');
+    charts.engagement = new Chart(ctx, {
+        type: 'pie',
+        data: {
+            labels: ['Active Citizens', 'Inactive Citizens'],
+            datasets: [{
+                data: [
+                    engagement_metrics.active_citizens,
+                    engagement_metrics.inactive_citizens
+                ],
+                backgroundColor: [
+                    '#3b82f6', // blue-500
+                    '#e2e8f0'  // slate-200
+                ],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom' },
+                title: {
+                    display: true,
+                    text: `Engagement Rate: ${engagement_metrics.engagement_rate}%`,
+                    font: { size: 14, weight: 'bold' }
+                }
+            }
+        }
+    });
+}
+
+// Render points analysis
+function renderPointsAnalysis() {
+    const { points_analysis } = analyticsData;
+
+    document.getElementById('pointsDistributed').textContent = points_analysis.total_points_distributed.toLocaleString();
+    document.getElementById('pointsRedeemed').textContent = points_analysis.total_points_redeemed.toLocaleString();
+    document.getElementById('pointsCirculation').textContent = points_analysis.points_in_circulation.toLocaleString();
+
+    if (charts.pointsAnalysis) {
+        charts.pointsAnalysis.destroy();
+    }
+
+    const ctx = document.getElementById('pointsAnalysisChart').getContext('2d');
+    charts.pointsAnalysis = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: ['Distributed', 'Redeemed', 'In Circulation'],
+            datasets: [{
+                data: [
+                    points_analysis.total_points_distributed,
+                    points_analysis.total_points_redeemed,
+                    points_analysis.points_in_circulation
+                ],
+                backgroundColor: [
+                    '#3b82f6', // blue-500
+                    '#10b981', // emerald-500
+                    '#fbbf24'  // amber-400
+                ],
+                borderRadius: 4,
+                barThickness: 40
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                title: {
+                    display: true,
+                    text: `Redemption Rate: ${points_analysis.redemption_rate}%`,
+                    font: { size: 14, weight: 'bold' }
+                }
+            },
+            scales: {
+                y: { beginAtZero: true, grid: { display: false } },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+}
+
+// Render top events table
+function renderTopEventsTable() {
+    const { top_events } = analyticsData;
+    const tbody = document.getElementById('topEventsTable');
+
+    if (top_events.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="px-6 py-4 text-center text-slate-400">No events found</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = top_events.map(event => `
+        <tr class="hover:bg-slate-50 transition-colors">
+            <td class="px-6 py-4 font-medium text-slate-900">${event.title}</td>
+            <td class="px-6 py-4 text-slate-500">${formatDate(event.event_date)}</td>
+            <td class="px-6 py-4"><span class="px-2 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-bold">${event.attendance_count}</span></td>
+            <td class="px-6 py-4"><span class="px-2 py-1 rounded-full bg-amber-100 text-amber-700 text-xs font-bold">${event.reward_points}</span></td>
+        </tr>
+    `).join('');
+}
+
+// Render popular items table
+function renderPopularItemsTable() {
+    const { popular_items } = analyticsData;
+    const tbody = document.getElementById('popularItemsTable');
+
+    if (popular_items.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="px-6 py-4 text-center text-slate-400">No items found</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = popular_items.map(item => `
+        <tr class="hover:bg-slate-50 transition-colors">
+            <td class="px-6 py-4 font-medium text-slate-900">${item.name}</td>
+            <td class="px-6 py-4"><span class="px-2 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-bold uppercase">${item.category}</span></td>
+            <td class="px-6 py-4"><span class="px-2 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">${item.redemption_count || 0}</span></td>
+            <td class="px-6 py-4"><span class="px-2 py-1 rounded-full bg-amber-100 text-amber-700 text-xs font-bold">${item.points_cost}</span></td>
+        </tr>
+    `).join('');
+}
+
+// Render top citizens table
+function renderTopCitizensTable() {
+    const { top_citizens } = analyticsData;
+    const tbody = document.getElementById('topCitizensTable');
+
+    if (top_citizens.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-4 text-center text-slate-400">No citizens found</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = top_citizens.map((citizen, index) => `
+        <tr class="hover:bg-slate-50 transition-colors">
+            <td class="px-6 py-4 font-bold text-slate-400">#${index + 1}</td>
+            <td class="px-6 py-4 font-medium text-slate-900">${citizen.first_name} ${citizen.last_name}</td>
+            <td class="px-6 py-4 text-slate-500">${citizen.email}</td>
+            <td class="px-6 py-4"><span class="px-2 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-bold">${citizen.events_attended || 0}</span></td>
+            <td class="px-6 py-4"><span class="px-2 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">${citizen.total_points_earned || 0}</span></td>
+            <td class="px-6 py-4"><span class="px-2 py-1 rounded-full bg-amber-100 text-amber-700 text-xs font-bold">${citizen.points_balance}</span></td>
+        </tr>
+    `).join('');
+}
+
+// Render recent activity
+function renderRecentActivity() {
+    const { recent_activity } = analyticsData;
+    const container = document.getElementById('recentActivity');
+
+    const activities = [
+        { label: 'New Citizens', value: recent_activity.new_citizens, color: 'blue' },
+        { label: 'Events Created', value: recent_activity.events_created, color: 'emerald' },
+        { label: 'Attendances', value: recent_activity.attendances, color: 'amber' },
+        { label: 'Redemptions', value: recent_activity.redemptions, color: 'indigo' }
+    ];
+
+    container.innerHTML = activities.map(activity => `
+        <div class="p-4 bg-slate-50 rounded-xl border border-slate-100 text-center">
+            <h4 class="text-3xl font-bold text-${activity.color}-600 mb-1">${activity.value}</h4>
+            <small class="text-slate-500 font-bold uppercase tracking-wide text-xs">${activity.label}</small>
+        </div>
+    `).join('');
+}
+
+// Export data
+function exportData(format) {
+    if (!analyticsData) {
+        showToast('No data to export', 'warning');
+        return;
+    }
+
+    if (format === 'csv') {
+        exportCSV();
+    } else if (format === 'pdf') {
+        showToast('PDF export feature coming soon!', 'info');
+    }
+}
+
+// Export to CSV
+function exportCSV() {
+    // Top Citizens CSV
+    let csv = 'Top Citizens\n';
+    csv += 'Rank,Name,Email,Events Attended,Points Earned,Current Balance\n';
+
+    analyticsData.top_citizens.forEach((citizen, index) => {
+        csv += `${index + 1},"${citizen.first_name} ${citizen.last_name}","${citizen.email}",${citizen.events_attended || 0},${citizen.total_points_earned || 0},${citizen.points_balance}\n`;
+    });
+
+    csv += '\nTop Events\n';
+    csv += 'Event,Date,Attendees,Points\n';
+
+    analyticsData.top_events.forEach(event => {
+        csv += `"${event.title}","${event.event_date}",${event.attendance_count},${event.reward_points}\n`;
+    });
+
+    csv += '\nPopular Items\n';
+    csv += 'Item,Category,Redemptions,Points Cost\n';
+
+    analyticsData.popular_items.forEach(item => {
+        csv += `"${item.name}","${item.category}",${item.redemption_count || 0},${item.points_cost}\n`;
+    });
+
+    // Download CSV
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `analytics_report_${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    window.URL.revokeObjectURL(url);
+}
+
+// Utility functions
+function formatDate(dateString) {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+function formatMonth(dateString) {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short' });
+}
+</script>
+{% endblock %}

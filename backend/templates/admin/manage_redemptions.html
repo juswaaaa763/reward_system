@@ -1,0 +1,798 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Manage Redemptions - Admin{% endblock %}
+
+{% block content %}
+<div class="p-6">
+    <!-- Header & Stats -->
+    <div class="mb-8">
+        <div class="flex justify-between items-center mb-6">
+            <div>
+                <h1 class="text-2xl font-bold text-slate-900">Manage Redemptions</h1>
+                <p class="text-slate-500">Process and track reward redemption requests</p>
+            </div>
+            <button onclick="loadRedemptions(); loadStats();" class="p-2 text-slate-400 hover:text-brand-blue transition-colors">
+                <i class="bi bi-arrow-clockwise text-xl"></i>
+            </button>
+        </div>
+
+        <!-- Stats Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+            <div class="bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl p-4 text-white shadow-lg shadow-blue-200">
+                <div class="flex items-center justify-between mb-2">
+                    <div class="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                        <i class="bi bi-receipt-cutoff text-xl"></i>
+                    </div>
+                    <span class="text-blue-100 text-xs font-bold uppercase tracking-wider">Total</span>
+                </div>
+                <h3 class="text-3xl font-bold mb-1" id="totalRedemptions">0</h3>
+                <p class="text-blue-100 text-sm">All Requests</p>
+            </div>
+
+            <div class="bg-gradient-to-br from-amber-400 to-orange-500 rounded-2xl p-4 text-white shadow-lg shadow-orange-200">
+                <div class="flex items-center justify-between mb-2">
+                    <div class="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                        <i class="bi bi-hourglass-split text-xl"></i>
+                    </div>
+                    <span class="text-orange-100 text-xs font-bold uppercase tracking-wider">Pending</span>
+                </div>
+                <h3 class="text-3xl font-bold mb-1" id="pendingRedemptions">0</h3>
+                <p class="text-orange-100 text-sm">Awaiting Action</p>
+            </div>
+
+            <div class="bg-gradient-to-br from-emerald-400 to-teal-500 rounded-2xl p-4 text-white shadow-lg shadow-emerald-200">
+                <div class="flex items-center justify-between mb-2">
+                    <div class="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                        <i class="bi bi-check-circle text-xl"></i>
+                    </div>
+                    <span class="text-emerald-100 text-xs font-bold uppercase tracking-wider">Approved</span>
+                </div>
+                <h3 class="text-3xl font-bold mb-1" id="approvedRedemptions">0</h3>
+                <p class="text-emerald-100 text-sm">Ready for Pickup</p>
+            </div>
+
+            <div class="bg-gradient-to-br from-indigo-500 to-purple-600 rounded-2xl p-4 text-white shadow-lg shadow-indigo-200">
+                <div class="flex items-center justify-between mb-2">
+                    <div class="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                        <i class="bi bi-star text-xl"></i>
+                    </div>
+                    <span class="text-indigo-100 text-xs font-bold uppercase tracking-wider">Points</span>
+                </div>
+                <h3 class="text-3xl font-bold mb-1" id="totalPoints">0</h3>
+                <p class="text-indigo-100 text-sm">Total Redeemed</p>
+            </div>
+        </div>
+
+        <!-- Filters & Search -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm mb-6">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+                <div class="md:col-span-3">
+                    <div class="flex items-center h-full pb-2">
+                        <label class="flex items-center gap-2 cursor-pointer select-none text-slate-600 font-medium hover:text-brand-blue transition-colors">
+                            <input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll()" class="w-5 h-5 rounded border-slate-300 text-brand-blue focus:ring-brand-blue transition-all">
+                            <span>Select All Pending</span>
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="md:col-span-3">
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Status</label>
+                    <select id="statusFilter" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:border-brand-blue focus:ring-2 focus:ring-blue-100 outline-none transition-all appearance-none">
+                        <option value="">All Redemptions</option>
+                        <option value="PENDING">Pending</option>
+                        <option value="APPROVED">Approved</option>
+                        <option value="CLAIMED">Claimed</option>
+                        <option value="REJECTED">Rejected</option>
+                        <option value="CANCELLED">Cancelled</option>
+                    </select>
+                </div>
+
+                <div class="md:col-span-3">
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Sort By</label>
+                    <select id="sortFilter" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:border-brand-blue focus:ring-2 focus:ring-blue-100 outline-none transition-all appearance-none">
+                        <option value="-requested_at">Newest First</option>
+                        <option value="requested_at">Oldest First</option>
+                        <option value="-total_points">Highest Points</option>
+                        <option value="total_points">Lowest Points</option>
+                    </select>
+                </div>
+
+                <div class="md:col-span-3">
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Search</label>
+                    <div class="relative">
+                        <i class="bi bi-search absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400"></i>
+                        <input type="text" id="searchInput" placeholder="Search citizen or item..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:border-brand-blue focus:ring-2 focus:ring-blue-100 outline-none transition-all">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bulk Actions Bar (Floating) -->
+        <div id="bulkActionsBar" class="hidden fixed bottom-6 left-1/2 transform -translate-x-1/2 z-40 bg-slate-900 text-white px-6 py-3 rounded-full shadow-2xl flex items-center gap-6 border border-slate-700">
+            <span class="font-medium"><span id="selectedCount" class="font-bold text-brand-blue">0</span> selected</span>
+            <div class="h-4 w-px bg-slate-700"></div>
+            <div class="flex gap-2">
+                <button onclick="openBulkApproveModal()" class="px-4 py-1.5 bg-green-600 hover:bg-green-500 text-white rounded-full text-sm font-bold transition-colors flex items-center gap-2">
+                    <i class="bi bi-check-circle"></i> Approve
+                </button>
+                <button onclick="openBulkRejectModal()" class="px-4 py-1.5 bg-red-600 hover:bg-red-500 text-white rounded-full text-sm font-bold transition-colors flex items-center gap-2">
+                    <i class="bi bi-x-circle"></i> Reject
+                </button>
+                <button onclick="clearSelection()" class="px-4 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-white rounded-full text-sm font-bold transition-colors">
+                    Cancel
+                </button>
+            </div>
+        </div>
+
+        <!-- Redemptions Grid -->
+        <div id="redemptionsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+            <!-- Dynamic Content -->
+            <div class="col-span-full flex justify-center py-12">
+                <div class="w-10 h-10 border-4 border-blue-200 border-t-brand-blue rounded-full animate-spin"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Process Redemption Modal -->
+<div id="processRedemptionModal" class="fixed z-50 hidden inset-0 p-4 bg-black/50 backdrop-blur-sm overflow-y-auto">
+    <div class="flex items-center justify-center min-h-full">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                <h5 class="font-bold text-slate-900" id="processModalTitle">Process Redemption</h5>
+                <button onclick="closeModal('processRedemptionModal')" class="text-slate-400 hover:text-slate-600 transition-colors">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            
+            <div class="p-6">
+                <form id="processRedemptionForm" class="space-y-4">
+                    <input type="hidden" id="redemptionId">
+                    
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">Action</label>
+                        <select id="actionSelect" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-brand-blue focus:ring-2 focus:ring-blue-100 outline-none transition-all" required>
+                            <option value="">Select action...</option>
+                            <option value="approve">Approve Redemption</option>
+                            <option value="reject">Reject Redemption</option>
+                            <option value="claim">Mark as Claimed</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">Notes (Optional)</label>
+                        <textarea id="processNotes" rows="3" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-brand-blue focus:ring-2 focus:ring-blue-100 outline-none transition-all" placeholder="Add notes visible to the citizen..."></textarea>
+                    </div>
+
+                    <div id="approveAlert" class="hidden p-4 bg-blue-50 text-blue-700 rounded-xl text-sm flex gap-3">
+                        <i class="bi bi-info-circle-fill text-lg"></i>
+                        <p>Approving will generate a receipt and notify the citizen to pick up their item.</p>
+                    </div>
+
+                    <div id="rejectAlert" class="hidden p-4 bg-red-50 text-red-700 rounded-xl text-sm flex gap-3">
+                        <i class="bi bi-exclamation-triangle-fill text-lg"></i>
+                        <p>Rejecting will refund the points to the citizen's account immediately.</p>
+                    </div>
+
+                    <div id="claimAlert" class="hidden p-4 bg-green-50 text-green-700 rounded-xl text-sm flex gap-3">
+                        <i class="bi bi-check-circle-fill text-lg"></i>
+                        <p>Mark as claimed only when the citizen has physically received the item.</p>
+                    </div>
+                </form>
+            </div>
+
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
+                <button onclick="closeModal('processRedemptionModal')" class="px-4 py-2 text-slate-600 font-bold hover:bg-slate-200 rounded-lg transition-colors">Cancel</button>
+                <button onclick="submitProcess()" class="px-6 py-2 bg-brand-blue hover:bg-blue-700 text-white font-bold rounded-lg shadow-lg shadow-blue-500/30 transition-all">Confirm Action</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- View Details Modal -->
+<div id="viewRedemptionModal" class="fixed z-50 hidden inset-0 p-4 bg-black/50 backdrop-blur-sm overflow-y-auto">
+    <div class="flex items-center justify-center min-h-full py-8">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-4xl overflow-hidden relative">
+            <button onclick="closeModal('viewRedemptionModal')" class="absolute top-4 right-4 w-10 h-10 bg-white/80 backdrop-blur rounded-full flex items-center justify-center text-slate-600 hover:bg-slate-100 transition-all z-10">
+                <i class="bi bi-x-lg"></i>
+            </button>
+            <div id="viewRedemptionContent">
+                <!-- Dynamic Content -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bulk Process Modal -->
+<div id="bulkProcessModal" class="fixed z-50 hidden inset-0 p-4 bg-black/50 backdrop-blur-sm overflow-y-auto">
+    <div class="flex items-center justify-center min-h-full">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 bg-slate-50">
+                <h5 class="font-bold text-slate-900" id="bulkModalTitle">Bulk Process</h5>
+            </div>
+            
+            <div class="p-6">
+                <div class="mb-4 p-3 bg-blue-50 text-blue-800 rounded-lg text-center font-medium">
+                    <span id="bulkSelectedCount">0</span> pending redemptions selected
+                </div>
+
+                <div class="mb-4">
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Notes (Optional)</label>
+                    <textarea id="bulkNotes" rows="3" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-brand-blue focus:ring-2 focus:ring-blue-100 outline-none transition-all" placeholder="Add notes for all selected items..."></textarea>
+                </div>
+
+                <div id="bulkAlertMessage" class="text-sm p-3 rounded-lg"></div>
+            </div>
+
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
+                <button onclick="closeModal('bulkProcessModal')" class="px-4 py-2 text-slate-600 font-bold hover:bg-slate-200 rounded-lg transition-colors">Cancel</button>
+                <button id="bulkProcessButton" onclick="submitBulkProcess()" class="px-6 py-2 bg-brand-blue text-white font-bold rounded-lg shadow-lg transition-all">Process</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const API_URL = '/api';
+let accessToken = localStorage.getItem('access_token');
+let allRedemptions = [];
+let selectedRedemptions = new Set();
+let bulkAction = '';
+
+// Load redemptions on page load
+document.addEventListener('DOMContentLoaded', function() {
+    if (!accessToken) {
+        console.warn('No access token found - page requires authentication');
+    }
+    loadRedemptions();
+    loadStats();
+
+    // Filter event listeners
+    document.getElementById('statusFilter').addEventListener('change', filterRedemptions);
+    document.getElementById('sortFilter').addEventListener('change', filterRedemptions);
+    document.getElementById('searchInput').addEventListener('input', filterRedemptions);
+
+    // Action select change listener
+    document.getElementById('actionSelect').addEventListener('change', function() {
+        const action = this.value;
+        document.getElementById('approveAlert').classList.add('hidden');
+        document.getElementById('rejectAlert').classList.add('hidden');
+        document.getElementById('claimAlert').classList.add('hidden');
+        
+        if (action === 'approve') document.getElementById('approveAlert').classList.remove('hidden');
+        if (action === 'reject') document.getElementById('rejectAlert').classList.remove('hidden');
+        if (action === 'claim') document.getElementById('claimAlert').classList.remove('hidden');
+    });
+});
+
+function openModal(modalId) {
+    document.getElementById(modalId).classList.remove('hidden');
+}
+
+function closeModal(modalId) {
+    document.getElementById(modalId).classList.add('hidden');
+}
+
+function formatErrorMessage(data) {
+    if (!data) return 'An unknown error occurred';
+    if (typeof data === 'string') return data;
+    if (Array.isArray(data)) return data.join(', ');
+    if (typeof data === 'object') {
+        // Check for specific error fields
+        if (data.detail) return data.detail;
+        if (data.error) return data.error;
+        if (data.message) return data.message;
+        
+        // Combine all field errors
+        return Object.entries(data)
+            .map(([key, value]) => {
+                const formattedKey = key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, ' ');
+                const formattedValue = Array.isArray(value) ? value.join(', ') : value;
+                return `${formattedKey}: ${formattedValue}`;
+            })
+            .join('\n');
+    }
+    return JSON.stringify(data);
+}
+
+async function loadRedemptions() {
+    try {
+        const result = await RedemptionsAPI.getAll();
+        
+        if (result.ok) {
+            allRedemptions = result.data.results || result.data || [];
+            
+            if (!Array.isArray(allRedemptions)) {
+                allRedemptions = [];
+            }
+            
+            displayRedemptions(allRedemptions);
+        } else if (result.status === 401) {
+            console.error('Unauthorized - token may be expired');
+            showToast('Session expired. Please log in again.', 'error');
+        } else {
+            throw new Error(`HTTP ${result.status}`);
+        }
+    } catch (error) {
+        console.error('Error loading redemptions:', error);
+        showToast('Failed to load redemptions: ' + error.message, 'error');
+    }
+}
+
+async function loadStats() {
+    try {
+        const result = await RedemptionsAPI.getStats();
+
+        if (result.ok && result.data) {
+            document.getElementById('totalRedemptions').textContent = result.data.total_redemptions || 0;
+            document.getElementById('pendingRedemptions').textContent = result.data.pending_redemptions || 0;
+            document.getElementById('approvedRedemptions').textContent = result.data.approved_redemptions || 0;
+            document.getElementById('totalPoints').textContent = result.data.total_points_redeemed || 0;
+        } else if (result.status !== 401) {
+            console.warn('Failed to load stats:', result);
+        }
+    } catch (error) {
+        console.error('Error loading stats:', error);
+    }
+}
+
+function displayRedemptions(redemptions) {
+    const container = document.getElementById('redemptionsGrid');
+    container.innerHTML = '';
+
+    if (!redemptions || redemptions.length === 0) {
+        container.innerHTML = `
+            <div class="col-span-full text-center py-16">
+                <div class="w-24 h-24 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="bi bi-inbox text-5xl text-slate-300"></i>
+                </div>
+                <h3 class="text-xl font-bold text-slate-900">No redemptions found</h3>
+                <p class="text-slate-500 mt-2">Try adjusting your filters or wait for new requests.</p>
+            </div>
+        `;
+        return;
+    }
+
+    const statusConfig = {
+        'PENDING': { bg: 'bg-amber-100', text: 'text-amber-700', icon: 'hourglass-split' },
+        'APPROVED': { bg: 'bg-emerald-100', text: 'text-emerald-700', icon: 'check-circle' },
+        'CLAIMED': { bg: 'bg-blue-100', text: 'text-blue-700', icon: 'box-seam' },
+        'REJECTED': { bg: 'bg-red-100', text: 'text-red-700', icon: 'x-circle' },
+        'CANCELLED': { bg: 'bg-slate-100', text: 'text-slate-600', icon: 'slash-circle' }
+    };
+
+    const html = redemptions.map(redemption => {
+        const status = statusConfig[redemption.status] || statusConfig['CANCELLED'];
+        const date = new Date(redemption.requested_at).toLocaleDateString('en-US', {
+            month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+        });
+        const isSelected = selectedRedemptions.has(redemption.id);
+
+        return `
+            <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden hover:shadow-lg transition-all duration-300 group relative flex flex-col h-full" onclick="viewRedemption(${redemption.id})">
+                ${redemption.status === 'PENDING' ? `
+                    <div class="absolute top-3 left-3 z-10" onclick="event.stopPropagation()">
+                        <input type="checkbox" 
+                            class="w-5 h-5 rounded border-slate-300 text-brand-blue focus:ring-brand-blue cursor-pointer shadow-sm"
+                            ${isSelected ? 'checked' : ''}
+                            onchange="toggleRedemptionSelection(${redemption.id})">
+                    </div>
+                ` : ''}
+                
+                <div class="p-5 flex-1">
+                    <div class="flex justify-between items-start mb-4 pl-6">
+                        <div>
+                            <h3 class="font-bold text-slate-900 line-clamp-1">${redemption.citizen_name}</h3>
+                            <p class="text-xs text-slate-500">${redemption.citizen_email}</p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-lg ${status.bg} ${status.text} text-xs font-bold flex items-center gap-1 shadow-sm">
+                            <i class="bi bi-${status.icon}"></i> ${redemption.status}
+                        </span>
+                    </div>
+
+                    <div class="flex gap-4 items-center mb-4 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                        <div class="w-16 h-16 bg-white rounded-lg overflow-hidden flex-shrink-0 border border-slate-200">
+                            ${redemption.item_image ?
+                                `<img src="${redemption.item_image}" class="w-full h-full object-cover" alt="${redemption.item_name}">` :
+                                `<div class="w-full h-full flex items-center justify-center text-slate-300 bg-slate-100">
+                                    <i class="bi bi-gift text-2xl"></i>
+                                </div>`
+                            }
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <h4 class="font-bold text-slate-800 text-sm line-clamp-1 mb-1">${redemption.item_name}</h4>
+                            <div class="flex items-center gap-3 text-xs">
+                                <span class="bg-white px-2 py-0.5 rounded border border-slate-200 text-slate-600">Qty: ${redemption.quantity}</span>
+                                <span class="text-yellow-600 font-bold flex items-center gap-1">
+                                    <i class="bi bi-star-fill"></i> ${redemption.total_points}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 text-xs text-slate-500 mb-2">
+                        <i class="bi bi-clock"></i> ${date}
+                    </div>
+                    
+                    ${redemption.processing_notes ? `
+                        <div class="text-xs bg-amber-50 text-amber-800 p-2 rounded-lg border border-amber-100 mt-2">
+                            <i class="bi bi-sticky mr-1"></i> ${redemption.processing_notes}
+                        </div>
+                    ` : ''}
+                </div>
+
+                <div class="p-3 bg-slate-50 border-t border-slate-100 flex gap-2" onclick="event.stopPropagation()">
+                    ${redemption.status === 'PENDING' ? `
+                        <button onclick="openProcessModal(${redemption.id}, 'approve')" class="flex-1 py-2 bg-green-100 hover:bg-green-200 text-green-700 rounded-lg text-sm font-bold transition-colors">
+                            Approve
+                        </button>
+                        <button onclick="openProcessModal(${redemption.id}, 'reject')" class="flex-1 py-2 bg-red-100 hover:bg-red-200 text-red-700 rounded-lg text-sm font-bold transition-colors">
+                            Reject
+                        </button>
+                    ` : ''}
+                    ${redemption.status === 'APPROVED' ? `
+                        <button onclick="openProcessModal(${redemption.id}, 'claim')" class="flex-1 py-2 bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-lg text-sm font-bold transition-colors">
+                            Mark Claimed
+                        </button>
+                    ` : ''}
+                    <button onclick="viewRedemption(${redemption.id})" class="px-3 py-2 bg-white hover:bg-slate-200 text-slate-600 border border-slate-200 rounded-lg text-sm font-bold transition-colors" title="View Details">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    container.innerHTML = html;
+}
+
+function filterRedemptions() {
+    const status = document.getElementById('statusFilter').value;
+    const sort = document.getElementById('sortFilter').value;
+    const search = document.getElementById('searchInput').value.toLowerCase();
+
+    let filtered = [...allRedemptions];
+
+    if (status) filtered = filtered.filter(r => r.status === status);
+    if (search) {
+        filtered = filtered.filter(r =>
+            r.citizen_name.toLowerCase().includes(search) ||
+            r.citizen_email.toLowerCase().includes(search) ||
+            r.item_name.toLowerCase().includes(search)
+        );
+    }
+
+    filtered.sort((a, b) => {
+        const field = sort.replace('-', '');
+        const desc = sort.startsWith('-');
+        let aVal = a[field], bVal = b[field];
+
+        if (field === 'requested_at') {
+            aVal = new Date(aVal);
+            bVal = new Date(bVal);
+        }
+
+        return desc ? (bVal > aVal ? 1 : -1) : (aVal > bVal ? 1 : -1);
+    });
+
+    displayRedemptions(filtered);
+}
+
+function openProcessModal(id, action) {
+    const redemption = allRedemptions.find(r => r.id === id);
+    if (!redemption) return;
+
+    document.getElementById('redemptionId').value = id;
+    document.getElementById('actionSelect').value = action;
+    document.getElementById('processNotes').value = '';
+    
+    // Trigger change event manually
+    document.getElementById('actionSelect').dispatchEvent(new Event('change'));
+
+    const titles = {
+        'approve': 'Approve Redemption',
+        'reject': 'Reject Redemption',
+        'claim': 'Mark as Claimed'
+    };
+    document.getElementById('processModalTitle').textContent = titles[action] || 'Process Redemption';
+
+    openModal('processRedemptionModal');
+}
+
+async function submitProcess() {
+    const id = document.getElementById('redemptionId').value;
+    const action = document.getElementById('actionSelect').value;
+    const notes = document.getElementById('processNotes').value;
+
+    if (!action) {
+        showToast('Please select an action', 'error');
+        return;
+    }
+
+    try {
+        const result = await apiRequest(`/redemptions/${id}/process/`, {
+            method: 'POST',
+            body: JSON.stringify({ action, notes })
+        });
+
+        if (result.ok) {
+            showToast('Redemption processed successfully', 'success');
+            closeModal('processRedemptionModal');
+            loadRedemptions();
+            loadStats();
+        } else {
+            const errorMessage = formatErrorMessage(result.data?.error || result.data);
+            showToast(errorMessage || 'Failed to process redemption', 'error');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        showToast('Failed to process redemption: ' + error.message, 'error');
+    }
+}
+
+function formatErrorMessage(data) {
+    if (typeof data === 'string') return data;
+    if (Array.isArray(data)) return data.join(', ');
+    if (typeof data === 'object' && data !== null) {
+        if (data.detail) return data.detail;
+        return Object.entries(data).map(([key, value]) => {
+            const fieldName = key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, ' ');
+            const messages = Array.isArray(value) ? value.join(' ') : value;
+            return `${fieldName}: ${messages}`;
+        }).join('\n');
+    }
+    return 'An unknown error occurred';
+}
+
+function viewRedemption(id) {
+    const redemption = allRedemptions.find(r => r.id === id);
+    if (!redemption) return;
+
+    const statusConfig = {
+        'PENDING': { bg: 'bg-amber-100', text: 'text-amber-700' },
+        'APPROVED': { bg: 'bg-emerald-100', text: 'text-emerald-700' },
+        'CLAIMED': { bg: 'bg-blue-100', text: 'text-blue-700' },
+        'REJECTED': { bg: 'bg-red-100', text: 'text-red-700' },
+        'CANCELLED': { bg: 'bg-slate-100', text: 'text-slate-600' }
+    };
+    const status = statusConfig[redemption.status] || statusConfig['CANCELLED'];
+
+    const content = `
+        <div class="grid grid-cols-1 md:grid-cols-2 h-full">
+            <div class="bg-slate-100 p-8 flex items-center justify-center relative overflow-hidden">
+                ${redemption.item_image ? 
+                    `<img src="${redemption.item_image}" class="w-full h-auto max-h-[400px] object-contain rounded-xl shadow-lg relative z-10" alt="${redemption.item_name}">` :
+                    `<i class="bi bi-gift text-9xl text-slate-300 relative z-10"></i>`
+                }
+                <div class="absolute inset-0 bg-gradient-to-br from-slate-200/50 to-slate-300/50"></div>
+            </div>
+            
+            <div class="p-8 overflow-y-auto max-h-[80vh]">
+                <div class="flex justify-between items-start mb-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-900 mb-1">${redemption.item_name}</h2>
+                        <p class="text-slate-500">Redemption ID: #${redemption.id}</p>
+                    </div>
+                    <span class="px-3 py-1.5 rounded-full ${status.bg} ${status.text} font-bold text-sm shadow-sm">
+                        ${redemption.status}
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 mb-8">
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                        <p class="text-xs text-slate-500 font-bold uppercase tracking-wider mb-1">Citizen</p>
+                        <p class="font-bold text-slate-900">${redemption.citizen_name}</p>
+                        <p class="text-sm text-slate-500">${redemption.citizen_email}</p>
+                    </div>
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                        <p class="text-xs text-slate-500 font-bold uppercase tracking-wider mb-1">Requested</p>
+                        <p class="font-bold text-slate-900">${new Date(redemption.requested_at).toLocaleDateString()}</p>
+                        <p class="text-sm text-slate-500">${new Date(redemption.requested_at).toLocaleTimeString()}</p>
+                    </div>
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                        <p class="text-xs text-slate-500 font-bold uppercase tracking-wider mb-1">Quantity</p>
+                        <p class="text-2xl font-bold text-slate-900">${redemption.quantity}</p>
+                    </div>
+                    <div class="bg-yellow-50 p-4 rounded-xl border border-yellow-100">
+                        <p class="text-xs text-yellow-700 font-bold uppercase tracking-wider mb-1">Points Used</p>
+                        <p class="text-2xl font-bold text-yellow-600">${redemption.total_points}</p>
+                    </div>
+                </div>
+
+                ${redemption.processing_notes ? `
+                    <div class="mb-6">
+                        <h5 class="font-bold text-slate-900 mb-2 text-sm uppercase tracking-wider">Processing Notes</h5>
+                        <div class="bg-amber-50 p-4 rounded-xl border border-amber-100 text-amber-900 text-sm">
+                            ${redemption.processing_notes}
+                        </div>
+                    </div>
+                ` : ''}
+
+                ${redemption.receipt_url ? `
+                    <button onclick="downloadReceipt(${redemption.id})" class="flex items-center justify-center gap-2 w-full py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold transition-all shadow-lg shadow-slate-200">
+                        <i class="bi bi-file-earmark-pdf-fill"></i> Download Receipt
+                    </button>
+                ` : ''}
+                
+                ${redemption.status === 'PENDING' ? `
+                    <div class="flex gap-3 mt-6">
+                        <button onclick="closeModal('viewRedemptionModal'); openProcessModal(${redemption.id}, 'approve')" class="flex-1 py-3 bg-green-600 hover:bg-green-700 text-white rounded-xl font-bold transition-colors shadow-lg shadow-green-200">
+                            Approve
+                        </button>
+                        <button onclick="closeModal('viewRedemptionModal'); openProcessModal(${redemption.id}, 'reject')" class="flex-1 py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold transition-colors shadow-lg shadow-red-200">
+                            Reject
+                        </button>
+                    </div>
+                ` : ''}
+            </div>
+        </div>
+    `;
+
+    document.getElementById('viewRedemptionContent').innerHTML = content;
+    openModal('viewRedemptionModal');
+}
+
+// Bulk Operations
+function toggleRedemptionSelection(id) {
+    if (selectedRedemptions.has(id)) {
+        selectedRedemptions.delete(id);
+    } else {
+        selectedRedemptions.add(id);
+    }
+    updateBulkUI();
+}
+
+function toggleSelectAll() {
+    const isChecked = document.getElementById('selectAllCheckbox').checked;
+    const pending = allRedemptions.filter(r => r.status === 'PENDING');
+
+    if (isChecked) {
+        pending.forEach(r => selectedRedemptions.add(r.id));
+    } else {
+        selectedRedemptions.clear();
+    }
+    
+    updateBulkUI();
+    displayRedemptions(allRedemptions); // Re-render to update checkboxes
+}
+
+function updateBulkUI() {
+    const count = selectedRedemptions.size;
+    document.getElementById('selectedCount').textContent = count;
+    
+    const bar = document.getElementById('bulkActionsBar');
+    if (count > 0) {
+        bar.classList.remove('hidden');
+        bar.classList.add('flex');
+    } else {
+        bar.classList.add('hidden');
+        bar.classList.remove('flex');
+    }
+}
+
+function clearSelection() {
+    selectedRedemptions.clear();
+    document.getElementById('selectAllCheckbox').checked = false;
+    updateBulkUI();
+    displayRedemptions(allRedemptions);
+}
+
+function openBulkApproveModal() {
+    bulkAction = 'approve';
+    document.getElementById('bulkModalTitle').textContent = 'Bulk Approve';
+    document.getElementById('bulkSelectedCount').textContent = selectedRedemptions.size;
+    document.getElementById('bulkAlertMessage').className = 'p-3 bg-green-50 text-green-700 rounded-lg border border-green-100';
+    document.getElementById('bulkAlertMessage').innerHTML = '<i class="bi bi-check-circle mr-2"></i> Approving will generate receipts for all selected items.';
+    document.getElementById('bulkProcessButton').className = 'px-6 py-2 bg-green-600 hover:bg-green-700 text-white font-bold rounded-lg shadow-lg transition-all';
+    document.getElementById('bulkProcessButton').textContent = 'Approve All';
+    openModal('bulkProcessModal');
+}
+
+function openBulkRejectModal() {
+    bulkAction = 'reject';
+    document.getElementById('bulkModalTitle').textContent = 'Bulk Reject';
+    document.getElementById('bulkSelectedCount').textContent = selectedRedemptions.size;
+    document.getElementById('bulkAlertMessage').className = 'p-3 bg-red-50 text-red-700 rounded-lg border border-red-100';
+    document.getElementById('bulkAlertMessage').innerHTML = '<i class="bi bi-exclamation-triangle mr-2"></i> Rejecting will refund points to all selected citizens.';
+    document.getElementById('bulkProcessButton').className = 'px-6 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg shadow-lg transition-all';
+    document.getElementById('bulkProcessButton').textContent = 'Reject All';
+    openModal('bulkProcessModal');
+}
+
+async function submitBulkProcess() {
+    if (selectedRedemptions.size === 0) return;
+
+    const notes = document.getElementById('bulkNotes').value;
+
+    try {
+        const result = await apiRequest('/redemptions/bulk_process/', {
+            method: 'POST',
+            body: JSON.stringify({
+                redemption_ids: Array.from(selectedRedemptions),
+                action: bulkAction,
+                notes: notes
+            })
+        });
+
+        if (result.ok) {
+            const data = result.data;
+            showToast(`${data.processed_count || 0} redemptions processed successfully`, 'success');
+            
+            if (data.failed_count > 0) {
+                showToast(`${data.failed_count} redemptions failed to process`, 'warning');
+            }
+            
+            closeModal('bulkProcessModal');
+            clearSelection();
+            loadRedemptions();
+            loadStats();
+        } else {
+            const data = result.data;
+            const errorMessage = data?.error || 'Failed to process redemptions';
+            if (data?.details) {
+                showToast(errorMessage + ': ' + data.details.join(', '), 'error');
+            } else {
+                showToast(errorMessage, 'error');
+            }
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        showToast('An error occurred: ' + error.message, 'error');
+    }
+}
+
+async function downloadReceipt(redemptionId) {
+    try {
+        const token = localStorage.getItem('access_token');
+        if (!token) {
+            showToast('Authentication required', 'error');
+            return;
+        }
+
+        const response = await fetch(`/api/redemptions/${redemptionId}/download_receipt/`, {
+            method: 'GET',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Accept': 'application/pdf'
+            }
+        });
+
+        if (response.status === 401) {
+            showToast('Authentication expired. Please refresh the page.', 'error');
+            return;
+        }
+
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            showToast(errorData.error || 'Failed to download receipt', 'error');
+            return;
+        }
+
+        // Get the filename from Content-Disposition header or use default
+        const contentDisposition = response.headers.get('content-disposition');
+        let filename = 'receipt.pdf';
+        if (contentDisposition) {
+            const filenameMatch = contentDisposition.match(/filename="(.+?)"/);
+            if (filenameMatch) filename = filenameMatch[1];
+        }
+
+        // Create blob and download
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        window.URL.revokeObjectURL(url);
+
+        showToast('Receipt downloaded successfully', 'success');
+    } catch (error) {
+        console.error('Download error:', error);
+        showToast('Error downloading receipt: ' + error.message, 'error');
+    }
+}
+</script>
+{% endblock %}

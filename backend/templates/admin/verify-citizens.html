@@ -1,0 +1,803 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Verify Citizens - Admin{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-8">
+    <!-- Header -->
+    <div class="mb-8">
+        <h1 class="text-2xl font-bold text-slate-900">Verify Citizen Registrations</h1>
+        <p class="text-slate-500 mt-1">Review and approve new citizen accounts</p>
+    </div>
+
+    <!-- Tabs -->
+    <div class="glass-card p-2 mb-6">
+        <nav class="flex space-x-2 overflow-x-auto" aria-label="Tabs">
+            <button onclick="switchTab('pending')" id="tab-pending" class="tab-btn active flex-1 min-w-[120px] py-3 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition-all duration-200 bg-brand-blue text-white shadow-lg shadow-blue-500/30">
+                <i class="bi bi-clock-history"></i> Pending
+                <span class="bg-white/20 text-white py-0.5 px-2 rounded-full text-xs font-bold ml-1" id="pendingCount">0</span>
+            </button>
+            <button onclick="switchTab('verified')" id="tab-verified" class="tab-btn flex-1 min-w-[120px] py-3 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition-all duration-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+                <i class="bi bi-check-circle"></i> Verified
+            </button>
+            <button onclick="switchTab('rejected')" id="tab-rejected" class="tab-btn flex-1 min-w-[120px] py-3 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition-all duration-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+                <i class="bi bi-x-circle"></i> Rejected
+            </button>
+        </nav>
+    </div>
+
+    <!-- Tab Content -->
+    <div class="glass-card min-h-[400px]">
+        <!-- Pending Tab -->
+        <div id="content-pending" class="tab-content p-4 md:p-6">
+            <div id="pendingList">
+                <div class="flex justify-center py-12">
+                    <div class="w-10 h-10 border-4 border-blue-200 border-t-brand-blue rounded-full animate-spin"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Verified Tab -->
+        <div id="content-verified" class="tab-content hidden p-4 md:p-6">
+            <div id="verifiedList">
+                <div class="text-center py-12">
+                    <p class="text-slate-500 mb-4">Click to load verified citizens</p>
+                    <button class="px-4 py-2 bg-brand-blue text-white rounded-lg hover:bg-blue-700 transition-colors" onclick="loadVerified()">Load Data</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Rejected Tab -->
+        <div id="content-rejected" class="tab-content hidden p-4 md:p-6">
+            <div id="rejectedList">
+                <div class="text-center py-12">
+                    <p class="text-slate-500 mb-4">Click to load rejected citizens</p>
+                    <button class="px-4 py-2 bg-brand-blue text-white rounded-lg hover:bg-blue-700 transition-colors" onclick="loadRejected()">Load Data</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Details Modal -->
+<div id="detailsModal" class="fixed z-50 hidden inset-0 p-4 bg-black/50 backdrop-blur-sm overflow-y-auto">
+    <div class="flex items-center justify-center min-h-full md:min-h-screen py-4">
+        <div class="bg-white rounded-3xl shadow-2xl overflow-hidden w-full max-w-2xl flex flex-col border border-slate-100 relative" style="box-shadow: 0 20px 60px rgba(0,0,0,0.3);">
+            <div class="px-6 py-5 border-b border-slate-100 flex justify-between items-center bg-gradient-to-r from-blue-600 via-blue-500 to-brand-blue flex-shrink-0">
+                <h5 class="text-xl font-bold text-white">Citizen Details</h5>
+                <button onclick="closeModal('detailsModal')" class="text-white/80 hover:text-white transition-colors text-2xl hover:scale-110 transform duration-200">
+                    <i class="bi bi-x-circle-fill"></i>
+                </button>
+            </div>
+            <div class="p-6 overflow-y-auto max-h-[calc(100vh-200px)]">
+                <div id="detailsContent" class="space-y-4">
+                    <!-- Details loaded dynamically -->
+                </div>
+            </div>
+            <div class="px-6 py-4 border-t border-slate-100 bg-gradient-to-r from-slate-50 to-white flex justify-end gap-3 flex-shrink-0">
+                <button onclick="closeModal('detailsModal')" class="px-5 py-2.5 text-sm text-slate-700 hover:bg-slate-100 rounded-lg font-semibold transition-all duration-200 hover:shadow-md border border-slate-200">
+                    Back
+                </button>
+                <button onclick="proceedToVerification()" class="px-5 py-2.5 text-sm bg-gradient-to-r from-blue-500 to-brand-blue hover:from-blue-600 hover:to-blue-700 text-white rounded-lg font-semibold shadow-lg shadow-blue-500/30 transition-all duration-200 hover:shadow-xl hover:scale-105 transform flex items-center gap-2">
+                    <i class="bi bi-check-circle-fill"></i> Proceed to Verify
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Verify Modal -->
+<div id="verifyModal" class="fixed z-50 hidden inset-0 p-4 bg-black/50 backdrop-blur-sm overflow-y-auto">
+    <div class="flex items-center justify-center min-h-full md:min-h-screen py-4">
+        <div class="bg-white rounded-3xl shadow-2xl overflow-hidden w-full max-w-lg flex flex-col border border-slate-100 relative" style="box-shadow: 0 20px 60px rgba(0,0,0,0.3);">
+            <div class="px-6 py-5 border-b border-slate-100 flex justify-between items-center bg-gradient-to-r from-blue-600 via-blue-500 to-brand-blue flex-shrink-0">
+                <h5 class="text-xl font-bold text-white">Verify Citizen</h5>
+                <button onclick="closeModal('verifyModal')" class="text-white/80 hover:text-white transition-colors text-2xl hover:scale-110 transform duration-200">
+                    <i class="bi bi-x-circle-fill"></i>
+                </button>
+            </div>
+            <div class="p-6 overflow-y-auto">
+                <div id="verifyDetailsPreview" class="mb-6 bg-slate-50 rounded-xl p-4 border border-slate-100">
+                    <!-- Details summary shown here -->
+                </div>
+                <div class="bg-gradient-to-br from-blue-50 to-blue-50/30 p-4 rounded-xl border border-blue-100">
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Notes (Optional)</label>
+                    <textarea class="w-full px-4 py-3 rounded-lg border border-slate-200 focus:border-brand-blue focus:ring-2 focus:ring-blue-200 outline-none transition-all" id="verificationNotes" rows="3" placeholder="Add any notes about this verification..."></textarea>
+                </div>
+            </div>
+            <div class="px-6 py-4 border-t border-slate-100 bg-gradient-to-r from-slate-50 to-white flex justify-end gap-3 flex-shrink-0">
+                <button onclick="closeModal('verifyModal')" class="px-5 py-2.5 text-sm text-slate-700 hover:bg-slate-100 rounded-lg font-semibold transition-all duration-200 hover:shadow-md border border-slate-200">
+                    Cancel
+                </button>
+                <button onclick="rejectCitizen()" class="px-5 py-2.5 text-sm bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700 rounded-lg font-semibold transition-all duration-200 hover:shadow-md border border-red-100 flex items-center gap-2">
+                    <i class="bi bi-x-circle"></i> Reject
+                </button>
+                <button onclick="approveCitizen()" class="px-5 py-2.5 text-sm bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white rounded-lg font-semibold shadow-lg shadow-green-500/30 transition-all duration-200 hover:shadow-xl hover:scale-105 transform flex items-center gap-2">
+                    <i class="bi bi-check-circle-fill"></i> Approve
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentUserId = null;
+let currentUserData = null;
+
+function formatDateTime(dateString) {
+    if (!dateString) return 'N/A';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', { 
+        year: 'numeric', 
+        month: 'short', 
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+}
+
+function showVerifyModal(userId, name, email, phone, address, age) {
+    currentUserId = userId;
+    document.getElementById('citizenDetails').innerHTML = `
+        <div class="grid grid-cols-1 gap-4">
+            <div class="flex items-center gap-4 pb-4 border-b border-slate-200">
+                <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-brand-blue font-bold text-xl">
+                    ${name.charAt(0).toUpperCase()}
+                </div>
+                <div>
+                    <h4 class="text-lg font-bold text-slate-900">${name}</h4>
+                    <p class="text-sm text-slate-500">Citizen Applicant</p>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="bg-white p-3 rounded-lg border border-slate-100">
+                    <label class="text-xs text-slate-500 uppercase tracking-wider font-bold mb-1 block">Email</label>
+                    <div class="flex items-center gap-2 text-slate-900 font-medium">
+                        <i class="bi bi-envelope text-slate-400"></i> ${email}
+                    </div>
+                </div>
+                
+                ${phone ? `
+                <div class="bg-white p-3 rounded-lg border border-slate-100">
+                    <label class="text-xs text-slate-500 uppercase tracking-wider font-bold mb-1 block">Phone</label>
+                    <div class="flex items-center gap-2 text-slate-900 font-medium">
+                        <i class="bi bi-telephone text-slate-400"></i> ${phone}
+                    </div>
+                </div>
+                ` : ''}
+                
+                ${age ? `
+                <div class="bg-white p-3 rounded-lg border border-slate-100">
+                    <label class="text-xs text-slate-500 uppercase tracking-wider font-bold mb-1 block">Age</label>
+                    <div class="flex items-center gap-2 text-slate-900 font-medium">
+                        <i class="bi bi-calendar3 text-slate-400"></i> ${age} years old
+                    </div>
+                </div>
+                ` : ''}
+            </div>
+
+            ${address ? `
+            <div class="bg-white p-3 rounded-lg border border-slate-100">
+                <label class="text-xs text-slate-500 uppercase tracking-wider font-bold mb-1 block">Address</label>
+                <div class="flex items-start gap-2 text-slate-900 font-medium">
+                    <i class="bi bi-geo-alt text-slate-400 mt-1"></i>
+                    <span>${address}</span>
+                </div>
+            </div>
+            ` : ''}
+        </div>
+    `;
+    
+    document.getElementById('verificationNotes').value = '';
+    openModal('verifyModal');
+}
+
+function switchTab(tabName) {
+    // Update buttons
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        // Remove active classes
+        btn.classList.remove('active', 'bg-brand-blue', 'text-white', 'shadow-lg', 'shadow-blue-500/30');
+        // Add inactive classes
+        btn.classList.add('text-slate-600', 'hover:bg-slate-50', 'hover:text-slate-900');
+        
+        // Reset badge if exists
+        const badge = btn.querySelector('span');
+        if (badge) {
+            badge.classList.remove('bg-white/20', 'text-white');
+            badge.classList.add('bg-slate-100', 'text-slate-600');
+        }
+    });
+    
+    const activeBtn = document.getElementById(`tab-${tabName}`);
+    // Remove inactive classes
+    activeBtn.classList.remove('text-slate-600', 'hover:bg-slate-50', 'hover:text-slate-900');
+    // Add active classes
+    activeBtn.classList.add('active', 'bg-brand-blue', 'text-white', 'shadow-lg', 'shadow-blue-500/30');
+    
+    // Update badge for active button
+    const activeBadge = activeBtn.querySelector('span');
+    if (activeBadge) {
+        activeBadge.classList.remove('bg-slate-100', 'text-slate-600');
+        activeBadge.classList.add('bg-white/20', 'text-white');
+    }
+    
+    // Update content
+    document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.add('hidden');
+    });
+    document.getElementById(`content-${tabName}`).classList.remove('hidden');
+    
+    // Load data if needed
+    if (tabName === 'pending') loadPending();
+    else if (tabName === 'verified' && document.getElementById('verifiedList').children.length <= 1) loadVerified();
+    else if (tabName === 'rejected' && document.getElementById('rejectedList').children.length <= 1) loadRejected();
+}
+
+function openModal(modalId) {
+    document.getElementById(modalId).classList.remove('hidden');
+}
+
+function closeModal(modalId) {
+    document.getElementById(modalId).classList.add('hidden');
+}
+
+async function loadPending() {
+    const container = document.getElementById('pendingList');
+    
+    try {
+        const result = await UsersAPI.getPending();
+        
+        if (result.ok && result.data.results && result.data.results.length > 0) {
+            document.getElementById('pendingCount').textContent = result.data.count;
+            
+            container.innerHTML = `
+                <div class="grid grid-cols-1 gap-4">
+                    ${result.data.results.map(user => `
+                        <div class="bg-white border border-slate-200 rounded-xl p-4 hover:shadow-md transition-shadow">
+                            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                                <div>
+                                    <h5 class="text-lg font-bold text-slate-900">${user.full_name}</h5>
+                                    <div class="flex flex-col sm:flex-row gap-2 sm:gap-4 mt-1 text-sm text-slate-500">
+                                        <span class="flex items-center gap-1">
+                                            <i class="bi bi-envelope"></i> ${user.email}
+                                        </span>
+                                        ${user.phone_number ? `
+                                            <span class="flex items-center gap-1">
+                                                <i class="bi bi-telephone"></i> ${user.phone_number}
+                                            </span>
+                                        ` : ''}
+                                    </div>
+                                    <div class="mt-2 text-xs text-slate-400">
+                                        <i class="bi bi-calendar"></i> Registered: ${formatDateTime(user.date_joined)}
+                                    </div>
+                                </div>
+                                <div class="flex flex-col items-end gap-2 min-w-[140px]">
+                                    <span class="px-2 py-1 rounded-full bg-yellow-100 text-yellow-700 text-xs font-bold">Pending</span>
+                                    <button onclick="showDetailsModal(${user.id})" 
+                                        class="px-4 py-2 bg-brand-blue text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium flex items-center gap-2">
+                                        <i class="bi bi-eye"></i> View Details
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        } else {
+            container.innerHTML = `
+                <div class="text-center py-12">
+                    <div class="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-4">
+                        <i class="bi bi-check-lg text-green-600 text-2xl"></i>
+                    </div>
+                    <h3 class="text-lg font-medium text-slate-900">All caught up!</h3>
+                    <p class="text-slate-500 mt-1">No pending verifications at the moment.</p>
+                </div>
+            `;
+            document.getElementById('pendingCount').textContent = '0';
+        }
+    } catch (error) {
+        container.innerHTML = `
+            <div class="p-4 bg-red-50 text-red-600 rounded-lg text-center">
+                <i class="bi bi-exclamation-triangle mr-2"></i> Error loading pending verifications
+            </div>
+        `;
+    }
+}
+
+async function showDetailsModal(userId) {
+    currentUserId = userId;
+    openModal('detailsModal');
+    
+    // Show loading state
+    const detailsContent = document.getElementById('detailsContent');
+    detailsContent.innerHTML = `
+        <div class="flex justify-center py-12">
+            <div class="w-10 h-10 border-4 border-blue-200 border-t-brand-blue rounded-full animate-spin"></div>
+        </div>
+    `;
+    
+    try {
+        console.log('Fetching user details for ID:', userId);
+        const result = await UsersAPI.getById(userId);
+        console.log('API Response:', result);
+        
+        if (result.ok) {
+            console.log('User data:', result.data);
+            currentUserData = result.data;
+            renderDetailedView(result.data);
+        } else {
+            console.error('API Error - Status:', result.status, 'Data:', result.data);
+            detailsContent.innerHTML = `
+                <div class="p-4 bg-red-50 text-red-600 rounded-lg text-center">
+                    <i class="bi bi-exclamation-triangle mr-2"></i> Failed to load citizen details (Status: ${result.status})
+                </div>
+            `;
+            showToast('Failed to load citizen details', 'error');
+        }
+    } catch (error) {
+        console.error('Exception loading details:', error);
+        detailsContent.innerHTML = `
+            <div class="p-4 bg-red-50 text-red-600 rounded-lg text-center">
+                <i class="bi bi-exclamation-triangle mr-2"></i> Error: ${error.message}
+            </div>
+        `;
+        showToast('Error loading citizen details: ' + error.message, 'error');
+    }
+}
+
+function renderDetailedView(user) {
+    const detailsContent = document.getElementById('detailsContent');
+    console.log('Rendering detailed view for user:', user);
+    
+    detailsContent.innerHTML = `
+        <!-- Header with Avatar -->
+        <div class="flex items-center gap-4 pb-4 border-b border-slate-200 bg-gradient-to-r from-blue-50 to-transparent p-4 rounded-xl">
+            <div class="w-16 h-16 rounded-full bg-gradient-to-br from-blue-500 to-brand-blue flex items-center justify-center text-white font-bold text-2xl shadow-lg">
+                ${user.full_name ? user.full_name.charAt(0).toUpperCase() : 'C'}
+            </div>
+            <div>
+                <h4 class="text-2xl font-bold text-slate-900">${user.full_name || 'N/A'}</h4>
+                <p class="text-sm text-slate-500 mt-1">Email: ${user.email || 'N/A'}</p>
+                <p class="text-sm text-slate-500">Registered ${formatDateTime(user.date_joined)}</p>
+            </div>
+        </div>
+
+        <!-- Names Section -->
+        <div class="bg-gradient-to-br from-slate-50 to-slate-50/50 p-4 rounded-xl border border-slate-100">
+            <h5 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+                <i class="bi bi-person-lines-fill text-brand-blue"></i> Full Name
+            </h5>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                ${user.first_name ? `
+                <div class="bg-white p-3 rounded-lg border border-slate-100">
+                    <label class="text-xs text-slate-500 uppercase tracking-wider font-bold mb-1 block">First Name</label>
+                    <div class="text-slate-900 font-medium">${user.first_name || '-'}</div>
+                </div>
+                ` : ''}
+                <div class="bg-white p-3 rounded-lg border border-slate-100">
+                    <label class="text-xs text-slate-500 uppercase tracking-wider font-bold mb-1 block">Middle Name</label>
+                    <div class="text-slate-900 font-medium">${user.middle_name || '-'}</div>
+                </div>
+                ${user.last_name ? `
+                <div class="bg-white p-3 rounded-lg border border-slate-100">
+                    <label class="text-xs text-slate-500 uppercase tracking-wider font-bold mb-1 block">Last Name</label>
+                    <div class="text-slate-900 font-medium">${user.last_name || '-'}</div>
+                </div>
+                ` : ''}
+            </div>
+        </div>
+
+        <!-- Contact Information -->
+        <div class="bg-gradient-to-br from-slate-50 to-slate-50/50 p-4 rounded-xl border border-slate-100">
+            <h5 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+                <i class="bi bi-telephone text-brand-blue"></i> Contact Information
+            </h5>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="bg-white p-3 rounded-lg border border-slate-100">
+                    <label class="text-xs text-slate-500 uppercase tracking-wider font-bold mb-1 block">Email</label>
+                    <div class="flex items-center gap-2 text-slate-900 font-medium">
+                        <i class="bi bi-envelope text-slate-400"></i> ${user.email || 'N/A'}
+                    </div>
+                </div>
+                ${user.phone_number ? `
+                <div class="bg-white p-3 rounded-lg border border-slate-100">
+                    <label class="text-xs text-slate-500 uppercase tracking-wider font-bold mb-1 block">Phone Number</label>
+                    <div class="flex items-center gap-2 text-slate-900 font-medium">
+                        <i class="bi bi-telephone text-slate-400"></i> ${user.phone_number}
+                    </div>
+                </div>
+                ` : ''}
+            </div>
+        </div>
+
+        <!-- Personal Information -->
+        <div class="bg-gradient-to-br from-slate-50 to-slate-50/50 p-4 rounded-xl border border-slate-100">
+            <h5 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+                <i class="bi bi-calendar-check text-brand-blue"></i> Personal Information
+            </h5>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="bg-white p-3 rounded-lg border border-slate-100">
+                    <label class="text-xs text-slate-500 uppercase tracking-wider font-bold mb-1 block">Age</label>
+                    <div class="text-slate-900 font-medium">${user.age ? user.age + ' years old' : '-'}</div>
+                </div>
+                <div class="bg-white p-3 rounded-lg border border-slate-100">
+                    <label class="text-xs text-slate-500 uppercase tracking-wider font-bold mb-1 block">Birthdate</label>
+                    <div class="text-slate-900 font-medium">${user.birthdate || '-'}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Location Information -->
+        <div class="bg-gradient-to-br from-slate-50 to-slate-50/50 p-4 rounded-xl border border-slate-100">
+            <h5 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+                <i class="bi bi-geo-alt text-brand-blue"></i> Location
+            </h5>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="bg-white p-3 rounded-lg border border-slate-100">
+                    <label class="text-xs text-slate-500 uppercase tracking-wider font-bold mb-1 block">Barangay</label>
+                    <div class="text-slate-900 font-medium">${user.barangay || '-'}</div>
+                </div>
+                <div class="bg-white p-3 rounded-lg border border-slate-100">
+                    <label class="text-xs text-slate-500 uppercase tracking-wider font-bold mb-1 block">Purok</label>
+                    <div class="text-slate-900 font-medium">${user.purok || '-'}</div>
+                </div>
+                <div class="bg-white p-3 rounded-lg border border-slate-100 sm:col-span-2">
+                    <label class="text-xs text-slate-500 uppercase tracking-wider font-bold mb-1 block">Full Address</label>
+                    <div class="text-slate-900 font-medium">${user.address || '-'}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Identification Information -->
+        <div class="bg-gradient-to-br from-slate-50 to-slate-50/50 p-4 rounded-xl border border-slate-100">
+            <h5 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+                <i class="bi bi-card-text text-brand-blue"></i> Identification
+            </h5>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="bg-white p-3 rounded-lg border border-slate-100">
+                    <label class="text-xs text-slate-500 uppercase tracking-wider font-bold mb-1 block">ID Type</label>
+                    <div class="text-slate-900 font-medium">${user.id_type || '-'}</div>
+                </div>
+                <div class="bg-white p-3 rounded-lg border border-slate-100">
+                    <label class="text-xs text-slate-500 uppercase tracking-wider font-bold mb-1 block">Voter ID</label>
+                    <div class="text-slate-900 font-medium">${user.voter_id || '-'}</div>
+                </div>
+                <div class="bg-white p-3 rounded-lg border border-slate-100 sm:col-span-2">
+                    <label class="text-xs text-slate-500 uppercase tracking-wider font-bold mb-1 block">National ID</label>
+                    <div class="text-slate-900 font-medium">${user.national_id || '-'}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Account Status -->
+        <div class="bg-gradient-to-br from-slate-50 to-slate-50/50 p-4 rounded-xl border border-slate-100">
+            <h5 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+                <i class="bi bi-shield-check text-brand-blue"></i> Account Status
+            </h5>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="bg-white p-3 rounded-lg border border-slate-100">
+                    <label class="text-xs text-slate-500 uppercase tracking-wider font-bold mb-1 block">Verification Status</label>
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-1 rounded-full ${user.verification_status === 'VERIFIED' ? 'bg-green-100 text-green-700' : user.verification_status === 'REJECTED' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700'} text-xs font-bold">
+                            ${user.verification_status || 'PENDING'}
+                        </span>
+                    </div>
+                </div>
+                <div class="bg-white p-3 rounded-lg border border-slate-100">
+                    <label class="text-xs text-slate-500 uppercase tracking-wider font-bold mb-1 block">Account Status</label>
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-1 rounded-full ${user.is_active ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'} text-xs font-bold">
+                            ${user.is_active ? 'Active' : 'Inactive'}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function proceedToVerification() {
+    if (!currentUserData) return;
+    
+    closeModal('detailsModal');
+    
+    // Build preview for verification modal
+    const previewHTML = `
+        <div class="flex items-center gap-4 pb-4 border-b border-slate-200">
+            <div class="w-12 h-12 rounded-full bg-gradient-to-br from-blue-500 to-brand-blue flex items-center justify-center text-white font-bold text-xl">
+                ${currentUserData.full_name.charAt(0).toUpperCase()}
+            </div>
+            <div>
+                <h4 class="text-lg font-bold text-slate-900">${currentUserData.full_name}</h4>
+                <p class="text-sm text-slate-500">${currentUserData.email}</p>
+            </div>
+        </div>
+        
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="bg-white p-2 rounded-lg border border-slate-100">
+                <label class="text-xs text-slate-400 uppercase tracking-wider font-bold mb-1 block">Phone</label>
+                <p class="text-sm text-slate-900 font-medium">${currentUserData.phone_number || 'N/A'}</p>
+            </div>
+            ${currentUserData.age ? `
+            <div class="bg-white p-2 rounded-lg border border-slate-100">
+                <label class="text-xs text-slate-400 uppercase tracking-wider font-bold mb-1 block">Age</label>
+                <p class="text-sm text-slate-900 font-medium">${currentUserData.age}</p>
+            </div>
+            ` : ''}
+            ${currentUserData.occupation ? `
+            <div class="bg-white p-2 rounded-lg border border-slate-100">
+                <label class="text-xs text-slate-400 uppercase tracking-wider font-bold mb-1 block">Occupation</label>
+                <p class="text-sm text-slate-900 font-medium">${currentUserData.occupation}</p>
+            </div>
+            ` : ''}
+            ${currentUserData.address ? `
+            <div class="bg-white p-2 rounded-lg border border-slate-100 col-span-1 sm:col-span-2">
+                <label class="text-xs text-slate-400 uppercase tracking-wider font-bold mb-1 block">Address</label>
+                <p class="text-sm text-slate-900 font-medium">${currentUserData.address}</p>
+            </div>
+            ` : ''}
+        </div>
+    `;
+    
+    document.getElementById('verifyDetailsPreview').innerHTML = previewHTML;
+    document.getElementById('verificationNotes').value = '';
+    openModal('verifyModal');
+}
+
+async function loadVerified() {
+    const container = document.getElementById('verifiedList');
+    container.innerHTML = `
+        <div class="flex justify-center py-12">
+            <div class="w-10 h-10 border-4 border-blue-200 border-t-brand-blue rounded-full animate-spin"></div>
+        </div>
+    `;
+    
+    try {
+        const result = await UsersAPI.getAll({ role: 'CITIZEN', verification_status: 'VERIFIED' });
+        
+        if (result.ok && result.data.results.length > 0) {
+            container.innerHTML = `
+                <!-- Mobile View -->
+                <div class="grid grid-cols-1 gap-4 md:hidden">
+                    ${result.data.results.map(user => `
+                        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+                            <div class="flex justify-between items-start mb-2">
+                                <div>
+                                    <h5 class="font-bold text-slate-900">${user.full_name}</h5>
+                                    <p class="text-xs text-slate-500">${user.email}</p>
+                                </div>
+                                <span class="px-2 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-bold">
+                                    ${user.points_balance} pts
+                                </span>
+                            </div>
+                            <div class="text-xs text-slate-400 mt-2">
+                                <i class="bi bi-calendar-check mr-1"></i> Verified: ${formatDateTime(user.date_joined)}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <!-- Desktop View -->
+                <div class="hidden md:block overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-slate-50 border-b border-slate-200">
+                            <tr>
+                                <th class="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Name</th>
+                                <th class="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Email</th>
+                                <th class="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Points</th>
+                                <th class="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Verified Date</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            ${result.data.results.map(user => `
+                                <tr class="hover:bg-slate-50 transition-colors">
+                                    <td class="px-6 py-4 font-medium text-slate-900">${user.full_name}</td>
+                                    <td class="px-6 py-4 text-slate-600">${user.email}</td>
+                                    <td class="px-6 py-4">
+                                        <span class="px-2 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-bold">
+                                            ${user.points_balance} pts
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 text-slate-500 text-sm">${formatDateTime(user.date_joined)}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        } else {
+            container.innerHTML = `
+                <div class="text-center py-12">
+                    <p class="text-slate-500">No verified citizens found.</p>
+                </div>
+            `;
+        }
+    } catch (error) {
+        container.innerHTML = `
+            <div class="p-4 bg-red-50 text-red-600 rounded-lg text-center">
+                <i class="bi bi-exclamation-triangle mr-2"></i> Error loading verified citizens
+            </div>
+        `;
+    }
+}
+
+async function loadRejected() {
+    const container = document.getElementById('rejectedList');
+    container.innerHTML = `
+        <div class="flex justify-center py-12">
+            <div class="w-10 h-10 border-4 border-blue-200 border-t-brand-blue rounded-full animate-spin"></div>
+        </div>
+    `;
+    
+    try {
+        const result = await UsersAPI.getAll({ role: 'CITIZEN', verification_status: 'REJECTED' });
+        
+        if (result.ok && result.data.results.length > 0) {
+            container.innerHTML = `
+                <!-- Mobile View -->
+                <div class="grid grid-cols-1 gap-4 md:hidden">
+                    ${result.data.results.map(user => `
+                        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+                            <div class="flex justify-between items-start mb-2">
+                                <div>
+                                    <h5 class="font-bold text-slate-900">${user.full_name}</h5>
+                                    <p class="text-xs text-slate-500">${user.email}</p>
+                                </div>
+                                <span class="px-2 py-1 rounded-full bg-red-100 text-red-700 text-xs font-bold">
+                                    Rejected
+                                </span>
+                            </div>
+                            <div class="text-xs text-slate-400 mt-2">
+                                <i class="bi bi-calendar-x mr-1"></i> Date: ${formatDateTime(user.date_joined)}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <!-- Desktop View -->
+                <div class="hidden md:block overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-slate-50 border-b border-slate-200">
+                            <tr>
+                                <th class="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Name</th>
+                                <th class="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Email</th>
+                                <th class="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Date</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            ${result.data.results.map(user => `
+                                <tr class="hover:bg-slate-50 transition-colors">
+                                    <td class="px-6 py-4 font-medium text-slate-900">${user.full_name}</td>
+                                    <td class="px-6 py-4 text-slate-600">${user.email}</td>
+                                    <td class="px-6 py-4 text-slate-500 text-sm">${formatDateTime(user.date_joined)}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        } else {
+            container.innerHTML = `
+                <div class="text-center py-12">
+                    <p class="text-slate-500">No rejected citizens found.</p>
+                </div>
+            `;
+        }
+    } catch (error) {
+        container.innerHTML = `
+            <div class="p-4 bg-red-50 text-red-600 rounded-lg text-center">
+                <i class="bi bi-exclamation-triangle mr-2"></i> Error loading rejected citizens
+            </div>
+        `;
+    }
+}
+
+function showVerifyModal(userId, name, email, phone, address, age) {
+    currentUserId = userId;
+    document.getElementById('citizenDetails').innerHTML = `
+        <div class="grid grid-cols-1 gap-4">
+            <div class="flex items-center gap-4 pb-4 border-b border-slate-200">
+                <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-brand-blue font-bold text-xl">
+                    ${name.charAt(0).toUpperCase()}
+                </div>
+                <div>
+                    <h4 class="text-lg font-bold text-slate-900">${name}</h4>
+                    <p class="text-sm text-slate-500">Citizen Applicant</p>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="bg-white p-3 rounded-lg border border-slate-100">
+                    <label class="text-xs text-slate-500 uppercase tracking-wider font-bold mb-1 block">Email</label>
+                    <div class="flex items-center gap-2 text-slate-900 font-medium">
+                        <i class="bi bi-envelope text-slate-400"></i> ${email}
+                    </div>
+                </div>
+                
+                ${phone ? `
+                <div class="bg-white p-3 rounded-lg border border-slate-100">
+                    <label class="text-xs text-slate-500 uppercase tracking-wider font-bold mb-1 block">Phone</label>
+                    <div class="flex items-center gap-2 text-slate-900 font-medium">
+                        <i class="bi bi-telephone text-slate-400"></i> ${phone}
+                    </div>
+                </div>
+                ` : ''}
+                
+                ${age ? `
+                <div class="bg-white p-3 rounded-lg border border-slate-100">
+                    <label class="text-xs text-slate-500 uppercase tracking-wider font-bold mb-1 block">Age</label>
+                    <div class="flex items-center gap-2 text-slate-900 font-medium">
+                        <i class="bi bi-calendar3 text-slate-400"></i> ${age} years old
+                    </div>
+                </div>
+                ` : ''}
+            </div>
+
+            ${address ? `
+            <div class="bg-white p-3 rounded-lg border border-slate-100">
+                <label class="text-xs text-slate-500 uppercase tracking-wider font-bold mb-1 block">Address</label>
+                <div class="flex items-start gap-2 text-slate-900 font-medium">
+                    <i class="bi bi-geo-alt text-slate-400 mt-1"></i>
+                    <span>${address}</span>
+                </div>
+            </div>
+            ` : ''}
+        </div>
+    `;
+    
+    document.getElementById('verificationNotes').value = '';
+    openModal('verifyModal');
+}
+
+async function approveCitizen() {
+    if (!currentUserId) return;
+    
+    const notes = document.getElementById('verificationNotes').value;
+    showLoading();
+    
+    try {
+        const result = await UsersAPI.verify(currentUserId, 'VERIFIED', notes);
+        
+        if (result.ok) {
+            showToast('Citizen approved successfully', 'success');
+            closeModal('verifyModal');
+            loadPending();
+        } else {
+            showToast('Failed to approve citizen', 'error');
+        }
+    } catch (error) {
+        showToast('Error approving citizen', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+async function rejectCitizen() {
+    if (!currentUserId) return;
+    
+    if (!confirm('Are you sure you want to reject this citizen?')) return;
+    
+    const notes = document.getElementById('verificationNotes').value;
+    showLoading();
+    
+    try {
+        const result = await UsersAPI.verify(currentUserId, 'REJECTED', notes);
+        
+        if (result.ok) {
+            showToast('Citizen rejected', 'success');
+            closeModal('verifyModal');
+            loadPending();
+        } else {
+            showToast('Failed to reject citizen', 'error');
+        }
+    } catch (error) {
+        showToast('Error rejecting citizen', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+document.addEventListener('DOMContentLoaded', loadPending);
+</script>
+{% endblock %}

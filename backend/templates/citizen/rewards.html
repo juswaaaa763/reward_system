@@ -1,0 +1,415 @@
+{% extends 'base_citizen.html' %}
+{% load static %}
+{% block title %}Rewards Catalog - Citizen{% endblock %}
+
+{% block content %}
+<div class="p-4 bg-light min-vh-100">
+    <!-- Enhanced Header -->
+    <div class="mb-5" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%); border-radius: 1.5rem; padding: 3rem 2rem; color: white; position: relative; overflow: hidden;">
+        <div style="position: absolute; top: -50px; right: -50px; width: 200px; height: 200px; background: rgba(255,255,255,0.1); border-radius: 50%; filter: blur(40px);"></div>
+        <div class="d-flex justify-content-between align-items-center position-relative z-1">
+            <div>
+                <h1 class="mb-2 fw-bold" style="font-size: 2.5rem;">🎁 Rewards Catalog</h1>
+                <p class="mb-0 fs-6" style="opacity: 0.95;">Browse and redeem exciting rewards with your earned points</p>
+            </div>
+            <div style="text-align: center; background: rgba(255,255,255,0.1); backdrop-filter: blur(10px); padding: 1.5rem 2rem; border-radius: 1rem; border: 1px solid rgba(255,255,255,0.2);">
+                <div style="font-size: 0.85rem; opacity: 0.9; margin-bottom: 0.5rem;">YOUR POINTS</div>
+                <h2 class="mb-0 fw-bold" style="font-size: 2rem;"><span id="pointsBalance">0</span> ⭐</h2>
+            </div>
+        </div>
+    </div>
+
+    <!-- Enhanced Filters -->
+    <div class="card border-0 shadow-lg mb-5" style="border-radius: 1.5rem; overflow: hidden;">
+        <div class="card-header bg-transparent border-bottom-0 p-4" style="background: linear-gradient(135deg, #f5f7fa 0%, #fafbfc 100%);">
+            <h5 class="mb-0 fw-bold">🔍 Find Your Perfect Reward</h5>
+            <small class="text-muted">Filter and search through available rewards</small>
+        </div>
+        <div class="card-body p-4">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label fw-600" style="font-weight: 600;">📁 Category</label>
+                    <select id="categoryFilter" class="form-select" onchange="loadItems()" style="border-radius: 0.75rem; border: 2px solid #e5e7eb;">
+                        <option value="">All Categories</option>
+                        <option value="FOOD">🍔 Food</option>
+                        <option value="VOUCHER">🎟️ Voucher</option>
+                        <option value="MERCHANDISE">👕 Merchandise</option>
+                        <option value="SERVICE">⚙️ Service</option>
+                        <option value="OTHER">📦 Other</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-600" style="font-weight: 600;">📊 Sort By</label>
+                    <select id="sortFilter" class="form-select" onchange="loadItems()" style="border-radius: 0.75rem; border: 2px solid #e5e7eb;">
+                        <option value="-created_at">⏰ Newest First</option>
+                        <option value="points_cost">💰 Points (Low to High)</option>
+                        <option value="-points_cost">💎 Points (High to Low)</option>
+                        <option value="name">🔤 Name (A-Z)</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-600" style="font-weight: 600;">🔎 Search</label>
+                    <input type="text" id="searchFilter" class="form-control" placeholder="Search rewards..." onkeyup="loadItems()" style="border-radius: 0.75rem; border: 2px solid #e5e7eb;">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading State -->
+    <div id="loadingState" class="text-center py-5">
+        <div class="spinner-border text-primary" role="status"></div>
+        <p class="mt-2 text-muted">Loading rewards...</p>
+    </div>
+
+    <!-- Items Grid -->
+    <div id="itemsGrid" class="row g-4" style="display: none;">
+        <!-- Items will be loaded here -->
+    </div>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="text-center py-5" style="display: none;">
+        <div style="font-size: 4rem; margin-bottom: 1rem; opacity: 0.4;">🎁</div>
+        <h5 class="text-muted fw-bold">No Rewards Available</h5>
+        <p class="text-muted mb-4">Check back later for exciting new rewards!</p>
+        <a href="/citizen-events/" class="btn" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 0.75rem; padding: 0.75rem 1.5rem; font-weight: 600;">
+            📅 Attend Events to Earn Points
+        </a>
+    </div>
+</div>
+
+<!-- Item Detail Modal -->
+<div class="modal fade" id="itemModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content border-0" style="border-radius: 1.5rem;">
+            <div class="modal-header border-bottom-0 p-4" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 1.5rem 1.5rem 0 0;">
+                <h5 class="modal-title fw-bold" id="modalItemName">Item Details</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="modalBody" class="p-4">
+                <!-- Content loaded dynamically -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Redeem Confirmation Modal -->
+<div class="modal fade" id="redeemModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content border-0" style="border-radius: 1.5rem;">
+            <div class="modal-header border-bottom-0 p-4" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; border-radius: 1.5rem 1.5rem 0 0;">
+                <h5 class="modal-title fw-bold">🎉 Confirm Redemption</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div id="redeemSummary"></div>
+                <div class="alert" style="background: #f0f9ff; border: 1px solid #93c5fd; color: #0c4a6e; border-radius: 0.75rem; margin-top: 1rem;">
+                    <i class="bi bi-info-circle"></i> Your redemption will be reviewed by our staff. You'll be notified once approved.
+                </div>
+            </div>
+            <div class="modal-footer border-top-0 p-4 gap-2">
+                <button type="button" class="btn" style="background: #e5e7eb; color: #374151; border: none; border-radius: 0.75rem; font-weight: 600;" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn" onclick="confirmRedemption()" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; border: none; border-radius: 0.75rem; font-weight: 600;">
+                    ✓ Confirm Redemption
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let allItems = [];
+let currentItem = null;
+let userPoints = 0;
+
+function formatErrorMessage(data) {
+    if (!data) return 'An unknown error occurred';
+    if (typeof data === 'string') return data;
+    if (Array.isArray(data)) return data.join(', ');
+    if (typeof data === 'object') {
+        // Check for specific error fields
+        if (data.detail) return data.detail;
+        if (data.error) return data.error;
+        if (data.message) return data.message;
+        
+        // Combine all field errors
+        return Object.entries(data)
+            .map(([key, value]) => {
+                const formattedKey = key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, ' ');
+                const formattedValue = Array.isArray(value) ? value.join(', ') : value;
+                return `${formattedKey}: ${formattedValue}`;
+            })
+            .join('\n');
+    }
+    return JSON.stringify(data);
+}
+
+async function init() {
+    const user = getCurrentUser();
+    if (!user) return;
+    
+    await loadUserProfile();
+    await loadItems();
+}
+
+async function loadUserProfile() {
+    const profileResult = await AuthAPI.getProfile();
+    if (profileResult.ok) {
+        userPoints = profileResult.data.points_balance;
+        document.getElementById('pointsBalance').textContent = userPoints;
+    }
+}
+
+async function loadItems() {
+    const loadingState = document.getElementById('loadingState');
+    const itemsGrid = document.getElementById('itemsGrid');
+    const emptyState = document.getElementById('emptyState');
+
+    loadingState.style.display = 'block';
+    itemsGrid.style.display = 'none';
+    emptyState.style.display = 'none';
+
+    try {
+        const category = document.getElementById('categoryFilter').value;
+        const ordering = document.getElementById('sortFilter').value;
+        const search = document.getElementById('searchFilter').value;
+
+        let url = `${ItemsAPI.baseUrl}?is_active=true&available_only=true`;
+        if (category) url += `&category=${category}`;
+        if (ordering) url += `&ordering=${ordering}`;
+        if (search) url += `&search=${search}`;
+
+        const result = await ItemsAPI.getAll(url);
+
+        loadingState.style.display = 'none';
+
+        if (result.ok && result.data.results && result.data.results.length > 0) {
+            allItems = result.data.results;
+            displayItems(allItems);
+            itemsGrid.style.display = 'flex';
+        } else {
+            emptyState.style.display = 'block';
+        }
+    } catch (error) {
+        loadingState.style.display = 'none';
+        emptyState.style.display = 'block';
+        console.error('Error loading items:', error);
+    }
+}
+
+function displayItems(items) {
+    const grid = document.getElementById('itemsGrid');
+    const user = getCurrentUser();
+
+    grid.innerHTML = items.map(item => {
+        const canAfford = userPoints >= item.points_cost;
+        const inStock = item.quantity_available > 0;
+        const canRedeem = canAfford && inStock && user.verification_status === 'VERIFIED';
+
+        return `
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 border-0 shadow-lg product-card" style="border-radius: 1.5rem; overflow: hidden; transition: all 0.3s ease; background: white;">
+                    ${item.image_url ?
+                        `<img src="${item.image_url}" class="card-img-top" style="height: 220px; object-fit: cover; border-bottom: 1px solid #e5e7eb;">` :
+                        `<div class="bg-gradient-subtle d-flex align-items-center justify-content-center" style="height: 220px; background: linear-gradient(135deg, #f0f4ff 0%, #fef0ff 100%);"><i class="bi bi-gift text-secondary" style="font-size: 4rem; opacity: 0.5;"></i></div>`
+                    }
+                    <div class="card-body d-flex flex-column p-4">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div>
+                                <h5 class="card-title mb-1 fw-bold">${item.name}</h5>
+                                <span class="badge" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 0.5rem; font-size: 0.8rem; padding: 0.35rem 0.65rem;">${item.category}</span>
+                            </div>
+                        </div>
+                        <p class="card-text text-muted small flex-grow-1 mb-3" style="line-height: 1.5;">${(item.description || '').substring(0, 85)}${(item.description || '').length > 85 ? '...' : ''}</p>
+
+                        <div class="mb-3 pt-3" style="border-top: 1px solid #e5e7eb;">
+                            <div class="row g-2 text-center text-sm">
+                                <div class="col-6">
+                                    <small class="d-block text-muted" style="font-size: 0.75rem;">👥 PARTNER</small>
+                                    <strong class="small" style="font-size: 0.9rem;">${(item.partner_name || 'Community').substring(0, 15)}</strong>
+                                </div>
+                                <div class="col-6">
+                                    <small class="d-block text-muted" style="font-size: 0.75rem;">❤️ POPULARITY</small>
+                                    <strong class="small" style="font-size: 0.9rem;">${item.redemption_count || 0} times</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3" style="background: linear-gradient(135deg, #f0f9ff 0%, #f0f4ff 100%); padding: 1rem; border-radius: 0.75rem; border-left: 4px solid #3b82f6;">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <small class="d-block text-muted" style="font-size: 0.75rem; font-weight: 500;">⭐ POINTS NEEDED</small>
+                                    <h4 class="mb-0 fw-bold" style="color: #3b82f6;">${item.points_cost}</h4>
+                                </div>
+                                <div class="text-end">
+                                    <span class="small" style="display: inline-block; padding: 0.4rem 0.8rem; border-radius: 0.5rem; ${inStock ? 'background: #f0fdf4; color: #10b981;' : 'background: #fef2f2; color: #ef4444;'} font-weight: 600; font-size: 0.8rem;">
+                                        ${inStock ? `✓ ${item.quantity_available} left` : '❌ Out of stock'}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button class="btn" onclick="viewItemDetails(${item.id})" style="background: #f3f4f6; color: #374151; border: none; border-radius: 0.75rem; font-weight: 600; padding: 0.6rem;">
+                                👁️ View Details
+                            </button>
+                            ${canRedeem ?
+                                `<button class="btn" onclick="openRedeemModal(${item.id})" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 0.75rem; font-weight: 600; padding: 0.6rem;">
+                                    🎉 Redeem Now
+                                </button>` :
+                                `<button class="btn" disabled style="background: #e5e7eb; color: #9ca3af; border: none; border-radius: 0.75rem; font-weight: 600; padding: 0.6rem;">
+                                    ${!inStock ? '❌ Out of Stock' : !canAfford ? '💰 Need ' + (item.points_cost - userPoints) + ' more pts' : '⚠️ Not Verified'}
+                                </button>`
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    // Add hover effect
+    document.querySelectorAll('.product-card').forEach(card => {
+        card.addEventListener('mouseenter', () => card.style.transform = 'translateY(-8px)');  
+        card.addEventListener('mouseleave', () => card.style.transform = 'translateY(0)');
+    });
+}
+
+function viewItemDetails(itemId) {
+    const item = allItems.find(i => i.id === itemId);
+    if (!item) return;
+
+    document.getElementById('modalItemName').textContent = item.name;
+    document.getElementById('modalBody').innerHTML = `
+        <div class="row">
+            <div class="col-md-6">
+                ${item.image_url ?
+                    `<img src="${item.image_url}" class="img-fluid rounded mb-3">` :
+                    `<div class="bg-light rounded d-flex align-items-center justify-content-center" style="height: 300px;">
+                        <i class="bi bi-gift text-secondary" style="font-size: 6rem;"></i>
+                    </div>`
+                }
+            </div>
+            <div class="col-md-6">
+                <h4 class="mb-3">${item.name}</h4>
+                <p class="mb-3">${item.description}</p>
+
+                <div class="mb-3">
+                    <span class="badge bg-secondary">${item.category}</span>
+                </div>
+
+                <div class="card bg-light mb-3">
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-6">
+                                <h3 class="text-primary mb-0">
+                                    <i class="bi bi-star-fill"></i> ${item.points_cost}
+                                </h3>
+                                <small class="text-muted">Points Cost</small>
+                            </div>
+                            <div class="col-6">
+                                <h3 class="mb-0 ${item.quantity_available > 0 ? 'text-success' : 'text-danger'}">
+                                    ${item.quantity_available}
+                                </h3>
+                                <small class="text-muted">Available</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                ${item.terms_and_conditions ? `
+                    <div class="alert alert-info">
+                        <strong><i class="bi bi-info-circle"></i> Terms & Conditions:</strong>
+                        <p class="mb-0 mt-2 small">${item.terms_and_conditions}</p>
+                    </div>
+                ` : ''}
+            </div>
+        </div>
+    `;
+
+    new bootstrap.Modal(document.getElementById('itemModal')).show();
+}
+
+function openRedeemModal(itemId) {
+    currentItem = allItems.find(i => i.id === itemId);
+    if (!currentItem) return;
+
+    document.getElementById('redeemSummary').innerHTML = `
+        <h5>${currentItem.name}</h5>
+        <hr>
+        <div class="mb-2">
+            <strong>Points Cost:</strong> <span class="text-primary">${currentItem.points_cost} points</span>
+        </div>
+        <div class="mb-2">
+            <strong>Your Balance:</strong> ${userPoints} points
+        </div>
+        <div class="mb-2">
+            <strong>Balance After:</strong> ${userPoints - currentItem.points_cost} points
+        </div>
+        <div class="mb-3">
+            <label class="form-label"><strong>Quantity:</strong></label>
+            <input type="number" id="redeemQuantity" class="form-control" value="1" min="1" max="${currentItem.quantity_available}" onchange="updateRedeemSummary()">
+        </div>
+        <div class="alert alert-warning" id="redeemTotal">
+            <strong>Total: ${currentItem.points_cost} points</strong>
+        </div>
+    `;
+
+    new bootstrap.Modal(document.getElementById('redeemModal')).show();
+}
+
+function updateRedeemSummary() {
+    const quantity = parseInt(document.getElementById('redeemQuantity').value) || 1;
+    const total = currentItem.points_cost * quantity;
+    document.getElementById('redeemTotal').innerHTML = `
+        <strong>Total: ${total} points</strong>
+    `;
+}
+
+async function confirmRedemption() {
+    if (!currentItem) return;
+
+    const quantity = parseInt(document.getElementById('redeemQuantity').value) || 1;
+    const totalCost = currentItem.points_cost * quantity;
+
+    if (totalCost > userPoints) {
+        showToast('Insufficient points', 'error');
+        return;
+    }
+
+    try {
+        const result = await RedemptionsAPI.create({
+            item: currentItem.id,
+            quantity: quantity
+        });
+
+        if (result.ok) {
+            bootstrap.Modal.getInstance(document.getElementById('redeemModal')).hide();
+            showToast('Redemption request submitted successfully!', 'success');
+
+            // Refresh data
+            await loadUserProfile();
+            await loadItems();
+        } else {
+            const errorMessage = formatErrorMessage(result.data);
+            showToast(errorMessage, 'error');
+        }
+    } catch (error) {
+        console.error('Error redeeming item:', error);
+        showToast('Error submitting redemption. Please try again.', 'error');
+    }
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+
+<style>
+.product-card {
+    transition: all 0.3s ease;
+}
+.product-card:hover {
+    box-shadow: 0 8px 24px rgba(0,0,0,0.15) !important;
+}
+</style>
+{% endblock %}
